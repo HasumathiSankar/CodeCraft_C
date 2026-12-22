@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #102C54;
+  --color-navy-deep: #0B1F3D;
+  --color-navy-soft: #1B3F72;
+  --color-burgundy: #741B35;
+  --color-burgundy-deep: #561226;
+  --color-gold: #D5A642;
+  --color-gold-soft: #E8CA82;
+  --color-gold-muted: #B68A2B;
+  --color-ivory: #FFFDF5;
+  --color-ivory-muted: #F5F1E3;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FFFDF5;
+    color: #102C54;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, .font-editorial {
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    outline-color: #D5A642;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for exam workspace and tables */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 44, 84, 0.2);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 44, 84, 0.35);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

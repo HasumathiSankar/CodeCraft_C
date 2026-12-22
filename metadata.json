@@ -1,0 +1,6 @@
+{
+  "name": "CodeCraft C – From Syntax to Solutions",
+  "description": "Online C programming competition platform for Jansons Institute of Technology and Iterators Club.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

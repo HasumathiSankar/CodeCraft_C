@@ -1,0 +1,2024 @@
+{
+  "version": 4,
+  "studentCounter": 1,
+  "students": [
+    {
+      "id": "b87d5a23-80b8-4592-9f69-6bb7b7a06d06",
+      "studentCode": "CC-2026-0001",
+      "fullName": "Hasu",
+      "registerNumber": "711124243042",
+      "department": "Artificial Intelligence and Data Science",
+      "yearOfStudy": "II Year",
+      "section": "A",
+      "email": "hasumathishankar@gmail.com",
+      "passwordHash": "e02ba4a1163c06d88e54b0995fdec332:901c314e111747ceb83366a857eae1e4b8254f593632a2485555a29c062c65631736bcd79acbc075fe166e7552684abd0f360b681a046d9e5ce240febe203d9c",
+      "accountStatus": "active",
+      "retestAuthorized": false,
+      "archivedAt": null,
+      "createdAt": "2026-12-20T15:07:09.783Z",
+      "updatedAt": "2026-12-20T15:26:49.487Z"
+    }
+  ],
+  "admins": [
+    {
+      "id": "043e469c-cf1b-47de-8c7d-4f77d8396bb3",
+      "username": "admin",
+      "fullName": "HOD",
+      "email": "",
+      "passwordHash": "f83e21661a102c7e8f627851a2f8c69c:0273441d75b0bc98868a9290b0cd547f37b4793aee0a70d1eee477971a14f731bce89c018c5d51deb715da90011f726d9d4de5e3c19ee6a98d32b5eb3afbe3dd",
+      "role": "admin",
+      "createdAt": "2026-12-20T15:26:03.773Z",
+      "updatedAt": "2026-12-20T15:26:03.773Z"
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-a-01",
+      "questionNumber": 1,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Standard Entry Point",
+      "prompt": "Which function serves as the mandatory entry point of a hosted C11 program?",
+      "options": [
+        {
+          "key": "A",
+          "text": "start()"
+        },
+        {
+          "key": "B",
+          "text": "main()"
+        },
+        {
+          "key": "C",
+          "text": "init()"
+        },
+        {
+          "key": "D",
+          "text": "execute()"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-02",
+      "questionNumber": 2,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Size of char",
+      "prompt": "According to the C11 standard, what is the guaranteed value of sizeof(char) in bytes?",
+      "options": [
+        {
+          "key": "A",
+          "text": "1"
+        },
+        {
+          "key": "B",
+          "text": "2"
+        },
+        {
+          "key": "C",
+          "text": "4"
+        },
+        {
+          "key": "D",
+          "text": "Depends on compiler architecture"
+        }
+      ],
+      "correctAnswer": "A"
+    },
+    {
+      "id": "q-a-03",
+      "questionNumber": 3,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Integer Format Specifier",
+      "prompt": "Which format specifier is used to read or print a signed decimal integer in scanf() and printf()?",
+      "options": [
+        {
+          "key": "A",
+          "text": "%f"
+        },
+        {
+          "key": "B",
+          "text": "%c"
+        },
+        {
+          "key": "C",
+          "text": "%d"
+        },
+        {
+          "key": "D",
+          "text": "%s"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-04",
+      "questionNumber": 4,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Standard Input/Output Header",
+      "prompt": "Which header file must be included to use printf() and scanf() in C?",
+      "options": [
+        {
+          "key": "A",
+          "text": "<math.h>"
+        },
+        {
+          "key": "B",
+          "text": "<stdio.h>"
+        },
+        {
+          "key": "C",
+          "text": "<string.h>"
+        },
+        {
+          "key": "D",
+          "text": "<ctype.h>"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-05",
+      "questionNumber": 5,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Loop Execution Guarantee",
+      "prompt": "Which C loop is guaranteed to execute its body at least once even when the condition is initially false?",
+      "options": [
+        {
+          "key": "A",
+          "text": "for loop"
+        },
+        {
+          "key": "B",
+          "text": "while loop"
+        },
+        {
+          "key": "C",
+          "text": "do-while loop"
+        },
+        {
+          "key": "D",
+          "text": "Nested while loop"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-06",
+      "questionNumber": 6,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Statement Terminator",
+      "prompt": "Which symbol terminates every simple statement in the C programming language?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Colon (:)"
+        },
+        {
+          "key": "B",
+          "text": "Semicolon (;)"
+        },
+        {
+          "key": "C",
+          "text": "Comma (,)"
+        },
+        {
+          "key": "D",
+          "text": "Period (.)"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-07",
+      "questionNumber": 7,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "String Termination Character",
+      "prompt": "What character automatically terminates every valid C string literal?",
+      "options": [
+        {
+          "key": "A",
+          "text": "'\\n'"
+        },
+        {
+          "key": "B",
+          "text": "'\\0'"
+        },
+        {
+          "key": "C",
+          "text": "'\\t'"
+        },
+        {
+          "key": "D",
+          "text": "EOF"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-08",
+      "questionNumber": 8,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "First Array Index",
+      "prompt": "In C, array indexing is zero-based; what is the index of the first element of an array?",
+      "options": [
+        {
+          "key": "A",
+          "text": "0"
+        },
+        {
+          "key": "B",
+          "text": "1"
+        },
+        {
+          "key": "C",
+          "text": "-1"
+        },
+        {
+          "key": "D",
+          "text": "Depends on data type"
+        }
+      ],
+      "correctAnswer": "A"
+    },
+    {
+      "id": "q-a-09",
+      "questionNumber": 9,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Keyword to Skip Iteration",
+      "prompt": "Inside a loop, which statement skips the remaining body of the current iteration and moves to the next iteration?",
+      "options": [
+        {
+          "key": "A",
+          "text": "break"
+        },
+        {
+          "key": "B",
+          "text": "return"
+        },
+        {
+          "key": "C",
+          "text": "continue"
+        },
+        {
+          "key": "D",
+          "text": "goto"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-10",
+      "questionNumber": 10,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Compile-Time Size Operator",
+      "prompt": "Which unary operator in C returns the storage size of a type or variable in bytes?",
+      "options": [
+        {
+          "key": "A",
+          "text": "length"
+        },
+        {
+          "key": "B",
+          "text": "sizeof"
+        },
+        {
+          "key": "C",
+          "text": "count"
+        },
+        {
+          "key": "D",
+          "text": "bytes"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-11",
+      "questionNumber": 11,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Pointer Address-Of Operator",
+      "prompt": "Which operator returns the memory address of a variable in C?",
+      "options": [
+        {
+          "key": "A",
+          "text": "*"
+        },
+        {
+          "key": "B",
+          "text": "&"
+        },
+        {
+          "key": "C",
+          "text": "#"
+        },
+        {
+          "key": "D",
+          "text": "@"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-12",
+      "questionNumber": 12,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Constant Qualifier",
+      "prompt": "Which qualifier marks a variable as read-only so its value cannot be modified through that identifier?",
+      "options": [
+        {
+          "key": "A",
+          "text": "final"
+        },
+        {
+          "key": "B",
+          "text": "readonly"
+        },
+        {
+          "key": "C",
+          "text": "const"
+        },
+        {
+          "key": "D",
+          "text": "fixed"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-13",
+      "questionNumber": 13,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "String Length Function",
+      "prompt": "Which standard library function returns the number of characters in a C string (excluding the null byte)?",
+      "options": [
+        {
+          "key": "A",
+          "text": "strsize()"
+        },
+        {
+          "key": "B",
+          "text": "strlen()"
+        },
+        {
+          "key": "C",
+          "text": "strcount()"
+        },
+        {
+          "key": "D",
+          "text": "strcap()"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-14",
+      "questionNumber": 14,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Header for String Functions",
+      "prompt": "Which standard header file declares strlen(), strcpy(), and strcmp()?",
+      "options": [
+        {
+          "key": "A",
+          "text": "<stdio.h>"
+        },
+        {
+          "key": "B",
+          "text": "<stdlib.h>"
+        },
+        {
+          "key": "C",
+          "text": "<string.h>"
+        },
+        {
+          "key": "D",
+          "text": "<ctype.h>"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-15",
+      "questionNumber": 15,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Type Alias Keyword",
+      "prompt": "Which C keyword is used to create an alias name for an existing data type?",
+      "options": [
+        {
+          "key": "A",
+          "text": "alias"
+        },
+        {
+          "key": "B",
+          "text": "rename"
+        },
+        {
+          "key": "C",
+          "text": "typedef"
+        },
+        {
+          "key": "D",
+          "text": "using"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-16",
+      "questionNumber": 16,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Dynamic Memory Zero-Initialization",
+      "prompt": "Which standard library function allocates a block of memory and initializes all bytes to zero?",
+      "options": [
+        {
+          "key": "A",
+          "text": "malloc()"
+        },
+        {
+          "key": "B",
+          "text": "calloc()"
+        },
+        {
+          "key": "C",
+          "text": "realloc()"
+        },
+        {
+          "key": "D",
+          "text": "free()"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-17",
+      "questionNumber": 17,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Dynamic Memory Header",
+      "prompt": "Functions malloc(), calloc(), and free() are declared inside which standard header?",
+      "options": [
+        {
+          "key": "A",
+          "text": "<stdio.h>"
+        },
+        {
+          "key": "B",
+          "text": "<memory.h>"
+        },
+        {
+          "key": "C",
+          "text": "<stdlib.h>"
+        },
+        {
+          "key": "D",
+          "text": "<alloc.h>"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-18",
+      "questionNumber": 18,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Pointer Dereferencing Operator",
+      "prompt": "Which operator is used to access the value stored at the memory address held by a pointer variable?",
+      "options": [
+        {
+          "key": "A",
+          "text": "& (ampersand)"
+        },
+        {
+          "key": "B",
+          "text": "-> (arrow)"
+        },
+        {
+          "key": "C",
+          "text": "* (asterisk)"
+        },
+        {
+          "key": "D",
+          "text": "% (percent)"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-19",
+      "questionNumber": 19,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "File Handling Append Mode",
+      "prompt": "Which mode in fopen() opens an existing file for appending without erasing previous contents?",
+      "options": [
+        {
+          "key": "A",
+          "text": "\"w\""
+        },
+        {
+          "key": "B",
+          "text": "\"r+\""
+        },
+        {
+          "key": "C",
+          "text": "\"a\""
+        },
+        {
+          "key": "D",
+          "text": "\"wb\""
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-20",
+      "questionNumber": 20,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Structure Member Access via Pointer",
+      "prompt": "If ptr is a pointer to a struct containing member roll, which expression accesses roll?",
+      "options": [
+        {
+          "key": "A",
+          "text": "ptr.roll"
+        },
+        {
+          "key": "B",
+          "text": "ptr->roll"
+        },
+        {
+          "key": "C",
+          "text": "*ptr.roll"
+        },
+        {
+          "key": "D",
+          "text": "&ptr->roll"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-21",
+      "questionNumber": 21,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Preprocessor Macro Directive",
+      "prompt": "Which directive is used to define a macro constant before compilation begins?",
+      "options": [
+        {
+          "key": "A",
+          "text": "#include"
+        },
+        {
+          "key": "B",
+          "text": "#define"
+        },
+        {
+          "key": "C",
+          "text": "#typedef"
+        },
+        {
+          "key": "D",
+          "text": "#const"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-a-22",
+      "questionNumber": 22,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Switch Statement Constraint",
+      "prompt": "Which expression type is NOT allowed as the controlling expression in a C switch statement?",
+      "options": [
+        {
+          "key": "A",
+          "text": "int"
+        },
+        {
+          "key": "B",
+          "text": "char"
+        },
+        {
+          "key": "C",
+          "text": "enum"
+        },
+        {
+          "key": "D",
+          "text": "float"
+        }
+      ],
+      "correctAnswer": "D"
+    },
+    {
+      "id": "q-a-23",
+      "questionNumber": 23,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "intermediate",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Storage Class Persistence",
+      "prompt": "Which storage class specifier preserves a local variable’s value across multiple function calls?",
+      "options": [
+        {
+          "key": "A",
+          "text": "auto"
+        },
+        {
+          "key": "B",
+          "text": "register"
+        },
+        {
+          "key": "C",
+          "text": "static"
+        },
+        {
+          "key": "D",
+          "text": "volatile"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-24",
+      "questionNumber": 24,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "intermediate",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Memory Layout of Union",
+      "prompt": "How is the size of a union determined in C?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Sum of sizes of all members"
+        },
+        {
+          "key": "B",
+          "text": "Size of the first member"
+        },
+        {
+          "key": "C",
+          "text": "At least the size of its largest member (with alignment padding)"
+        },
+        {
+          "key": "D",
+          "text": "Always 8 bytes"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-a-25",
+      "questionNumber": 25,
+      "section": "A",
+      "type": "mcq",
+      "difficulty": "intermediate",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Dangling Pointer Prevention",
+      "prompt": "What is the recommended practice immediately after calling free(ptr) to prevent a dangling pointer?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Call free(ptr) a second time"
+        },
+        {
+          "key": "B",
+          "text": "Set ptr = NULL;"
+        },
+        {
+          "key": "C",
+          "text": "Dereference ptr to confirm deletion"
+        },
+        {
+          "key": "D",
+          "text": "Increment ptr by 1"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-b-01",
+      "questionNumber": 26,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Sum of Two Numbers",
+      "prompt": "Write a C program that reads two space-separated integers A and B and prints their sum in the exact format: Sum = <result>",
+      "sampleInput": "12 8",
+      "sampleOutput": "Sum = 20",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-26-1",
+          "input": "12 8",
+          "expectedOutput": "Sum = 20",
+          "marksWeight": 0.7,
+          "isHidden": false
+        },
+        {
+          "id": "tc-26-2",
+          "input": "0 0",
+          "expectedOutput": "Sum = 0",
+          "marksWeight": 0.65,
+          "isHidden": true
+        },
+        {
+          "id": "tc-26-3",
+          "input": "-5 8",
+          "expectedOutput": "Sum = 3",
+          "marksWeight": 0.65,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-02",
+      "questionNumber": 27,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Even or Odd",
+      "prompt": "Write a C program that reads an integer N and prints \"Even\" if N is even, otherwise prints \"Odd\".",
+      "sampleInput": "14",
+      "sampleOutput": "Even",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-27-1",
+          "input": "14",
+          "expectedOutput": "Even",
+          "marksWeight": 0.7,
+          "isHidden": false
+        },
+        {
+          "id": "tc-27-2",
+          "input": "0",
+          "expectedOutput": "Even",
+          "marksWeight": 0.65,
+          "isHidden": true
+        },
+        {
+          "id": "tc-27-3",
+          "input": "-7",
+          "expectedOutput": "Odd",
+          "marksWeight": 0.65,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-03",
+      "questionNumber": 28,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Positive, Negative, or Zero",
+      "prompt": "Write a C program that reads an integer N and prints \"Positive\" if N > 0, \"Negative\" if N < 0, or \"Zero\" if N == 0.",
+      "sampleInput": "-8",
+      "sampleOutput": "Negative",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-28-1",
+          "input": "-8",
+          "expectedOutput": "Negative",
+          "marksWeight": 0.7,
+          "isHidden": false
+        },
+        {
+          "id": "tc-28-2",
+          "input": "0",
+          "expectedOutput": "Zero",
+          "marksWeight": 0.65,
+          "isHidden": true
+        },
+        {
+          "id": "tc-28-3",
+          "input": "25",
+          "expectedOutput": "Positive",
+          "marksWeight": 0.65,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-04",
+      "questionNumber": 29,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Largest of Two Numbers",
+      "prompt": "Write a C program that reads two space-separated integers A and B. If one is larger, print \"Largest = <value>\". If both numbers are equal, print \"Both are Equal\".",
+      "sampleInput": "25 40",
+      "sampleOutput": "Largest = 40",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-29-1",
+          "input": "25 40",
+          "expectedOutput": "Largest = 40",
+          "marksWeight": 0.7,
+          "isHidden": false
+        },
+        {
+          "id": "tc-29-2",
+          "input": "10 10",
+          "expectedOutput": "Both are Equal",
+          "marksWeight": 0.65,
+          "isHidden": true
+        },
+        {
+          "id": "tc-29-3",
+          "input": "-5 -2",
+          "expectedOutput": "Largest = -2",
+          "marksWeight": 0.65,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-05",
+      "questionNumber": 30,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Check Number in Range 1 to 100",
+      "prompt": "Write a C program that reads an integer N and prints \"Within Range\" if 1 <= N <= 100 (inclusive), otherwise prints \"Out of Range\".",
+      "sampleInput": "75",
+      "sampleOutput": "Within Range",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-30-1",
+          "input": "75",
+          "expectedOutput": "Within Range",
+          "marksWeight": 0.4,
+          "isHidden": false
+        },
+        {
+          "id": "tc-30-2",
+          "input": "1",
+          "expectedOutput": "Within Range",
+          "marksWeight": 0.4,
+          "isHidden": true
+        },
+        {
+          "id": "tc-30-3",
+          "input": "100",
+          "expectedOutput": "Within Range",
+          "marksWeight": 0.4,
+          "isHidden": true
+        },
+        {
+          "id": "tc-30-4",
+          "input": "0",
+          "expectedOutput": "Out of Range",
+          "marksWeight": 0.4,
+          "isHidden": true
+        },
+        {
+          "id": "tc-30-5",
+          "input": "101",
+          "expectedOutput": "Out of Range",
+          "marksWeight": 0.4,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-06",
+      "questionNumber": 31,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "very_beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Sum of First N Natural Numbers",
+      "prompt": "Write a C program that reads a positive integer N and prints the sum 1 + 2 + ... + N in the exact format: Sum = <result>",
+      "sampleInput": "5",
+      "sampleOutput": "Sum = 15",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-31-1",
+          "input": "5",
+          "expectedOutput": "Sum = 15",
+          "marksWeight": 0.5,
+          "isHidden": false
+        },
+        {
+          "id": "tc-31-2",
+          "input": "1",
+          "expectedOutput": "Sum = 1",
+          "marksWeight": 0.5,
+          "isHidden": true
+        },
+        {
+          "id": "tc-31-3",
+          "input": "10",
+          "expectedOutput": "Sum = 55",
+          "marksWeight": 0.5,
+          "isHidden": true
+        },
+        {
+          "id": "tc-31-4",
+          "input": "20",
+          "expectedOutput": "Sum = 210",
+          "marksWeight": 0.5,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-07",
+      "questionNumber": 32,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Factorial of a Number",
+      "prompt": "Write a C program that reads a non-negative integer N (0 <= N <= 20) and prints its factorial in the exact format: Factorial = <result>",
+      "sampleInput": "5",
+      "sampleOutput": "Factorial = 120",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-32-1",
+          "input": "5",
+          "expectedOutput": "Factorial = 120",
+          "marksWeight": 0.5,
+          "isHidden": false
+        },
+        {
+          "id": "tc-32-2",
+          "input": "0",
+          "expectedOutput": "Factorial = 1",
+          "marksWeight": 0.5,
+          "isHidden": true
+        },
+        {
+          "id": "tc-32-3",
+          "input": "1",
+          "expectedOutput": "Factorial = 1",
+          "marksWeight": 0.5,
+          "isHidden": true
+        },
+        {
+          "id": "tc-32-4",
+          "input": "6",
+          "expectedOutput": "Factorial = 720",
+          "marksWeight": 0.5,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-08",
+      "questionNumber": 33,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Multiplication Table",
+      "prompt": "Write a C program that reads an integer N and prints its multiplication table from 1 to 10, one line per entry, in the exact format:\nN x i = product",
+      "sampleInput": "5",
+      "sampleOutput": "5 x 1 = 5\n5 x 2 = 10\n5 x 3 = 15\n5 x 4 = 20\n5 x 5 = 25\n5 x 6 = 30\n5 x 7 = 35\n5 x 8 = 40\n5 x 9 = 45\n5 x 10 = 50",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-33-1",
+          "input": "5",
+          "expectedOutput": "5 x 1 = 5\n5 x 2 = 10\n5 x 3 = 15\n5 x 4 = 20\n5 x 5 = 25\n5 x 6 = 30\n5 x 7 = 35\n5 x 8 = 40\n5 x 9 = 45\n5 x 10 = 50",
+          "marksWeight": 0.5,
+          "isHidden": false
+        },
+        {
+          "id": "tc-33-2",
+          "input": "2",
+          "expectedOutput": "2 x 1 = 2\n2 x 2 = 4\n2 x 3 = 6\n2 x 4 = 8\n2 x 5 = 10\n2 x 6 = 12\n2 x 7 = 14\n2 x 8 = 16\n2 x 9 = 18\n2 x 10 = 20",
+          "marksWeight": 0.5,
+          "isHidden": true
+        },
+        {
+          "id": "tc-33-3",
+          "input": "9",
+          "expectedOutput": "9 x 1 = 9\n9 x 2 = 18\n9 x 3 = 27\n9 x 4 = 36\n9 x 5 = 45\n9 x 6 = 54\n9 x 7 = 63\n9 x 8 = 72\n9 x 9 = 81\n9 x 10 = 90",
+          "marksWeight": 0.5,
+          "isHidden": true
+        },
+        {
+          "id": "tc-33-4",
+          "input": "12",
+          "expectedOutput": "12 x 1 = 12\n12 x 2 = 24\n12 x 3 = 36\n12 x 4 = 48\n12 x 5 = 60\n12 x 6 = 72\n12 x 7 = 84\n12 x 8 = 96\n12 x 9 = 108\n12 x 10 = 120",
+          "marksWeight": 0.5,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-09",
+      "questionNumber": 34,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "intermediate",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Prime Number Check",
+      "prompt": "Write a C program that reads an integer N and prints \"Prime Number\" if N is prime, otherwise prints \"Not Prime\". Note: 1 and numbers less than 2 are NOT prime.",
+      "sampleInput": "13",
+      "sampleOutput": "Prime Number",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-34-1",
+          "input": "13",
+          "expectedOutput": "Prime Number",
+          "marksWeight": 0.4,
+          "isHidden": false
+        },
+        {
+          "id": "tc-34-2",
+          "input": "2",
+          "expectedOutput": "Prime Number",
+          "marksWeight": 0.4,
+          "isHidden": true
+        },
+        {
+          "id": "tc-34-3",
+          "input": "9",
+          "expectedOutput": "Not Prime",
+          "marksWeight": 0.4,
+          "isHidden": true
+        },
+        {
+          "id": "tc-34-4",
+          "input": "17",
+          "expectedOutput": "Prime Number",
+          "marksWeight": 0.4,
+          "isHidden": true
+        },
+        {
+          "id": "tc-34-5",
+          "input": "1",
+          "expectedOutput": "Not Prime",
+          "marksWeight": 0.4,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-b-10",
+      "questionNumber": 35,
+      "section": "B",
+      "type": "programming",
+      "difficulty": "intermediate",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-21T18:14:35.597Z",
+      "title": "Fibonacci Series Terms",
+      "prompt": "Write a C program that reads an integer N (1 <= N <= 30) and prints the first N terms of the Fibonacci series starting with 0 1, separated by single spaces.",
+      "sampleInput": "6",
+      "sampleOutput": "0 1 1 2 3 5",
+      "starterCode": "#include <stdio.h>\n\nint main() {\n    // Write your C program here\n\n    return 0;\n}",
+      "testCases": [
+        {
+          "id": "tc-35-1",
+          "input": "6",
+          "expectedOutput": "0 1 1 2 3 5",
+          "marksWeight": 0.5,
+          "isHidden": false
+        },
+        {
+          "id": "tc-35-2",
+          "input": "1",
+          "expectedOutput": "0",
+          "marksWeight": 0.5,
+          "isHidden": true
+        },
+        {
+          "id": "tc-35-3",
+          "input": "2",
+          "expectedOutput": "0 1",
+          "marksWeight": 0.5,
+          "isHidden": true
+        },
+        {
+          "id": "tc-35-4",
+          "input": "10",
+          "expectedOutput": "0 1 1 2 3 5 8 13 21 34",
+          "marksWeight": 0.5,
+          "isHidden": true
+        }
+      ]
+    },
+    {
+      "id": "q-c-01",
+      "questionNumber": 36,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Arithmetic Precedence",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    printf(\"%d\", 5 + 3 * 2);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "16"
+        },
+        {
+          "key": "B",
+          "text": "11"
+        },
+        {
+          "key": "C",
+          "text": "13"
+        },
+        {
+          "key": "D",
+          "text": "10"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-c-02",
+      "questionNumber": 37,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Post-Increment Assignment",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int a = 10;\n    int b = a++;\n    printf(\"%d %d\", a, b);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "10 10"
+        },
+        {
+          "key": "B",
+          "text": "10 11"
+        },
+        {
+          "key": "C",
+          "text": "11 10"
+        },
+        {
+          "key": "D",
+          "text": "11 11"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-c-03",
+      "questionNumber": 38,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Accumulator Loop",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int s = 0;\n    for (int i = 1; i <= 4; i++)\n        s += i;\n    printf(\"%d\", s);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "6"
+        },
+        {
+          "key": "B",
+          "text": "10"
+        },
+        {
+          "key": "C",
+          "text": "15"
+        },
+        {
+          "key": "D",
+          "text": "4"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-c-04",
+      "questionNumber": 39,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Integer vs Floating Division",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    printf(\"%d %.1f\", 7 / 2, 7.0 / 2);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "3 3.5"
+        },
+        {
+          "key": "B",
+          "text": "3.5 3.5"
+        },
+        {
+          "key": "C",
+          "text": "3 3.0"
+        },
+        {
+          "key": "D",
+          "text": "4 3.5"
+        }
+      ],
+      "correctAnswer": "A"
+    },
+    {
+      "id": "q-c-05",
+      "questionNumber": 40,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Conditional Ternary Expression",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int x = 8, y = 12;\n    printf(\"%d\", (x > y) ? x : y * 2);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "8"
+        },
+        {
+          "key": "B",
+          "text": "12"
+        },
+        {
+          "key": "C",
+          "text": "16"
+        },
+        {
+          "key": "D",
+          "text": "24"
+        }
+      ],
+      "correctAnswer": "D"
+    },
+    {
+      "id": "q-c-06",
+      "questionNumber": 41,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Character Array Offset",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    char str[] = \"JIT2026\";\n    printf(\"%s\", str + 3);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "JIT"
+        },
+        {
+          "key": "B",
+          "text": "T2026"
+        },
+        {
+          "key": "C",
+          "text": "2026"
+        },
+        {
+          "key": "D",
+          "text": "026"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-c-07",
+      "questionNumber": 42,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Switch Fall-Through Behavior",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int n = 2;\n    switch (n) {\n        case 1: printf(\"A\");\n        case 2: printf(\"B\");\n        case 3: printf(\"C\"); break;\n        default: printf(\"D\");\n    }\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "B"
+        },
+        {
+          "key": "B",
+          "text": "BC"
+        },
+        {
+          "key": "C",
+          "text": "BCD"
+        },
+        {
+          "key": "D",
+          "text": "ABC"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-c-08",
+      "questionNumber": 43,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Continue Statement Filtering",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    for (int i = 1; i <= 5; i++) {\n        if (i % 2 == 0) continue;\n        printf(\"%d \", i);\n    }\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "2 4 "
+        },
+        {
+          "key": "B",
+          "text": "1 2 3 4 5 "
+        },
+        {
+          "key": "C",
+          "text": "1 3 5 "
+        },
+        {
+          "key": "D",
+          "text": "1 "
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-c-09",
+      "questionNumber": 44,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "intermediate",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Static Variable Lifetime",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint counter() {\n    static int c = 0;\n    return ++c;\n}\nint main() {\n    int a = counter();\n    int b = counter();\n    int c = counter();\n    printf(\"%d %d %d\", a, b, c);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "1 1 1"
+        },
+        {
+          "key": "B",
+          "text": "0 1 2"
+        },
+        {
+          "key": "C",
+          "text": "1 2 3"
+        },
+        {
+          "key": "D",
+          "text": "3 3 3"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-c-10",
+      "questionNumber": 45,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "intermediate",
+      "marks": 2,
+      "published": true,
+      "createdAt": "2026-12-21T18:14:35.597Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Recursive Summation",
+      "prompt": "Choose the exact output of the following C program.",
+      "codeSnippet": "#include <stdio.h>\nint rec(int n) {\n    if (n <= 1) return n;\n    return n + rec(n - 1);\n}\nint main() {\n    printf(\"%d\", rec(5));\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "5"
+        },
+        {
+          "key": "B",
+          "text": "10"
+        },
+        {
+          "key": "C",
+          "text": "15"
+        },
+        {
+          "key": "D",
+          "text": "120"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-c-11",
+      "questionNumber": 46,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "pendingApproval": false,
+      "createdAt": "2026-12-22T13:50:17.904Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Post-Increment in Sequential printf",
+      "prompt": "What will be the output?",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int x = 5;\n    printf(\"%d \", x++);\n    printf(\"%d\", x);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "5 5"
+        },
+        {
+          "key": "B",
+          "text": "6 6"
+        },
+        {
+          "key": "C",
+          "text": "5 6"
+        },
+        {
+          "key": "D",
+          "text": "6 5"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-c-12",
+      "questionNumber": 47,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "pendingApproval": false,
+      "createdAt": "2026-12-22T13:50:17.904Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Integer Division and Modulo Sum",
+      "prompt": "What will be the output?",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int a = 10, b = 3;\n    printf(\"%d\", a / b + a % b);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "4"
+        },
+        {
+          "key": "B",
+          "text": "5"
+        },
+        {
+          "key": "C",
+          "text": "6"
+        },
+        {
+          "key": "D",
+          "text": "3"
+        }
+      ],
+      "correctAnswer": "A"
+    },
+    {
+      "id": "q-c-13",
+      "questionNumber": 48,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "pendingApproval": false,
+      "createdAt": "2026-12-22T13:50:17.904Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Decrementing For Loop Step 2",
+      "prompt": "What will be the output?",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int i;\n    for (i = 5; i >= 1; i -= 2) {\n        printf(\"%d \", i);\n    }\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "5 4 3 2 1"
+        },
+        {
+          "key": "B",
+          "text": "1 3 5"
+        },
+        {
+          "key": "C",
+          "text": "5 3 1"
+        },
+        {
+          "key": "D",
+          "text": "5 3 2"
+        }
+      ],
+      "correctAnswer": "C"
+    },
+    {
+      "id": "q-c-14",
+      "questionNumber": 49,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "beginner",
+      "marks": 2,
+      "published": true,
+      "pendingApproval": false,
+      "createdAt": "2026-12-22T13:50:17.904Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Logical AND Conditional Branch",
+      "prompt": "What will be the output?",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int a = 4;\n    int b = 2;\n\n    if (a > 3 && b < 5)\n        printf(\"Yes\");\n    else\n        printf(\"No\");\n\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "No"
+        },
+        {
+          "key": "B",
+          "text": "Yes"
+        },
+        {
+          "key": "C",
+          "text": "4"
+        },
+        {
+          "key": "D",
+          "text": "No output"
+        }
+      ],
+      "correctAnswer": "B"
+    },
+    {
+      "id": "q-c-15",
+      "questionNumber": 50,
+      "section": "C",
+      "type": "predict_output",
+      "difficulty": "easy",
+      "marks": 2,
+      "published": true,
+      "pendingApproval": false,
+      "createdAt": "2026-12-22T13:50:17.904Z",
+      "updatedAt": "2026-12-22T15:27:30.681Z",
+      "title": "Sum of Even-Indexed Array Elements",
+      "prompt": "What will be the output?",
+      "codeSnippet": "#include <stdio.h>\nint main() {\n    int a[] = {10, 20, 30, 40};\n    int sum = 0;\n\n    for (int i = 0; i < 4; i += 2) {\n        sum += a[i];\n    }\n\n    printf(\"%d\", sum);\n    return 0;\n}",
+      "options": [
+        {
+          "key": "A",
+          "text": "60"
+        },
+        {
+          "key": "B",
+          "text": "100"
+        },
+        {
+          "key": "C",
+          "text": "70"
+        },
+        {
+          "key": "D",
+          "text": "40"
+        }
+      ],
+      "correctAnswer": "D"
+    }
+  ],
+  "settings": {
+    "eventTitle": "CodeCraft C – From Syntax to Solutions",
+    "eventSubtitle": "Final-Day Industry Readiness C Programming Competition",
+    "organizerLine": "Department of Artificial Intelligence and Data Science & Iterators Club · Jansons Institute of Technology (Autonomous), Coimbatore",
+    "examDate": "2026-12-20",
+    "startTime": "09:30",
+    "durationMinutes": 90,
+    "registrationOpen": true,
+    "examActive": true,
+    "paperPublished": true,
+    "leaderboardPublished": false,
+    "enforceFullscreen": false,
+    "passingPercentage": 50,
+    "rawTotalMarks": 100,
+    "finalTotalMarks": 100,
+    "approvedQuestionCount": 50,
+    "approvedTotalMarks": 100,
+    "markDistributionApprovedAt": null,
+    "markDistributionApprovedBy": null,
+    "instructions": "1. This examination contains 50 compulsory questions divided across three sections (A, B, and C) totaling 100 marks.\n2. Duration is 90 minutes controlled by the server countdown timer. The examination submits automatically when time expires.\n3. Section A (Q1–Q25): 25 MCQs (2 marks each = 50 marks) · Section B (Q26–Q35): 10 Coding Challenges (2 marks each = 20 marks) · Section C (Q36–Q50): 15 Output Prediction MCQs (2 marks each = 30 marks).\n4. There is no negative marking. Passing requires a score of at least 50 / 100 (50.00%).\n5. Your answers, C source code, and review marks are saved automatically as you work. In case of an accidental browser refresh, log back in to continue where you left off.\n6. You may mark any question for review using the Mark for Review button before final submission.\n7. Zero-tolerance proctoring is active: switching browser tabs or leaving the examination window will immediately disqualify your attempt.\n8. A Certificate of Participation is issued upon completing and submitting all 50 questions; scoring 50% or higher also earns a Certificate of Achievement.",
+    "jitLogoDataUrl": "",
+    "clubLogoDataUrl": "",
+    "partnerLogoDataUrl": "",
+    "hodName": "",
+    "coordinatorName": "",
+    "eventCoordinatorSigUrl": "",
+    "facultyCoordinatorsSigUrl": "",
+    "hodSigUrl": "",
+    "updatedAt": "2026-12-22T15:27:30.681Z"
+  },
+  "attempts": [
+    {
+      "id": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "studentId": "b87d5a23-80b8-4592-9f69-6bb7b7a06d06",
+      "attemptNumber": 1,
+      "status": "submitted",
+      "startedAt": "2026-12-20T15:07:18.275Z",
+      "expiresAt": "2026-12-20T16:37:18.275Z",
+      "submittedAt": "2026-12-20T15:07:57.986Z",
+      "tabSwitchCount": 0,
+      "fullscreenExitCount": 0
+    }
+  ],
+  "answers": [
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-01",
+      "answerText": "B",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:26.261Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-02",
+      "answerText": "B",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:28.739Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-03",
+      "answerText": "C",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:30.050Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-04",
+      "answerText": "C",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:31.593Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-05",
+      "answerText": "D",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:32.829Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-06",
+      "answerText": "D",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:34.076Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-07",
+      "answerText": "C",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:35.455Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-08",
+      "answerText": "B",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:37.019Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-09",
+      "answerText": "B",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:38.445Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-10",
+      "answerText": "B",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:40.555Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-11",
+      "answerText": "A",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:42.300Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-12",
+      "answerText": "C",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:44.173Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-13",
+      "answerText": "C",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:46.075Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-14",
+      "answerText": "C",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:48.222Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-a-15",
+      "answerText": "A",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:50.622Z"
+    },
+    {
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "questionId": "q-b-01",
+      "answerText": "",
+      "markedForReview": false,
+      "savedAt": "2026-12-20T15:07:57.830Z"
+    }
+  ],
+  "codeSubmissions": [],
+  "results": [
+    {
+      "id": "1c58d948-4cc7-4e22-b6e9-0cfe1b2b515c",
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "studentId": "b87d5a23-80b8-4592-9f69-6bb7b7a06d06",
+      "studentCode": "CC-2026-0001",
+      "studentName": "Hasu",
+      "registerNumber": "711124243042",
+      "department": "Artificial Intelligence and Data Science",
+      "yearOfStudy": "II Year",
+      "section": "A",
+      "sectionAMarks": 4,
+      "sectionBMarks": 0,
+      "sectionCMarks": 0,
+      "sectionDMarks": 0,
+      "rawScore": 4,
+      "rawMax": 105,
+      "finalScoreUnrounded": 3.8095238095238098,
+      "finalScore": 3.81,
+      "passed": false,
+      "manualAdjustment": 0,
+      "submittedAt": "2026-12-20T15:07:57.986Z",
+      "evaluatedAt": "2026-12-20T15:07:57.986Z",
+      "updatedAt": "2026-12-20T15:07:57.986Z"
+    }
+  ],
+  "certificates": [
+    {
+      "id": "4a2e09da-a6cb-46e1-8c8b-9452d2ea09d2",
+      "certificateCode": "JIT-CC26-8AC00A68",
+      "studentId": "b87d5a23-80b8-4592-9f69-6bb7b7a06d06",
+      "attemptId": "b02369cc-98ea-4632-a77c-4844c6acf8a7",
+      "studentName": "Hasu",
+      "registerNumber": "711124243042",
+      "department": "Artificial Intelligence and Data Science",
+      "yearOfStudy": "II Year",
+      "eventTitle": "CodeCraft C – From Syntax to Solutions",
+      "competitionDate": "2026-12-20",
+      "status": "valid",
+      "issuedAt": "2026-12-20T15:07:57.986Z",
+      "updatedAt": "2026-12-20T15:07:57.986Z"
+    }
+  ],
+  "auditLogs": [
+    {
+      "id": "f543c3d6-b93f-4900-8617-5e9da901a99f",
+      "adminUsername": "admin",
+      "action": "UPDATE_SETTINGS",
+      "targetType": "examination_settings",
+      "targetId": "main",
+      "details": "Updated examination configuration or branding.",
+      "createdAt": "2026-12-20T15:27:55.123Z"
+    },
+    {
+      "id": "c8de9778-5bae-4396-bf50-b1937c09d543",
+      "adminUsername": "admin",
+      "action": "RESTORE_STUDENT",
+      "targetType": "student",
+      "targetId": "711124243042",
+      "details": "Restored student account Hasu (711124243042).",
+      "createdAt": "2026-12-20T15:26:49.487Z"
+    },
+    {
+      "id": "35cada7a-7dcf-4963-9f81-3a2c9c7da621",
+      "adminUsername": "admin",
+      "action": "ARCHIVE_STUDENT",
+      "targetType": "student",
+      "targetId": "711124243042",
+      "details": "Archived student Hasu (711124243042). Examination history and certificate records preserved.",
+      "createdAt": "2026-12-20T15:26:36.850Z"
+    },
+    {
+      "id": "0aa4e153-b3e5-464a-9935-6f690988a885",
+      "adminUsername": "admin",
+      "action": "ADMIN_SETUP",
+      "targetType": "admin",
+      "targetId": "043e469c-cf1b-47de-8c7d-4f77d8396bb3",
+      "details": "Initial administrator account configured.",
+      "createdAt": "2026-12-20T15:26:03.829Z"
+    }
+  ],
+  "activityLogs": [],
+  "compilerLogs": [],
+  "violations": []
+}
