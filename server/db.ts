@@ -57,7 +57,18 @@ interface DatabaseSchema {
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
+const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const DB_FILE = path.join(DATA_DIR, 'codecraft_db.json');
+const MAX_BACKUPS = 20;
+const AUTO_BACKUP_MIN_INTERVAL_MS = 5 * 60 * 1000;
+const AUTO_BACKUP_MUTATION_THRESHOLD = 100;
+
+let lastWriteAt: string | null = null;
+let lastWriteError: string | null = null;
+let lastBackupAtMs = 0;
+let mutationsSinceBackup = 0;
+let dbLoadError: string | null = null;
+let restoredFromBackup: string | null = null;
 
 function defaultSettings(): ExaminationSettings {
   const now = new Date().toISOString();
@@ -125,92 +136,217 @@ function createInitialDb(): DatabaseSchema {
 
 let dbCache: DatabaseSchema | null = null;
 
+function isValidDbShape(parsed: unknown): parsed is Partial<DatabaseSchema> {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+  const obj = parsed as Record<string, unknown>;
+  return (
+    Array.isArray(obj.students) &&
+    Array.isArray(obj.admins) &&
+    Array.isArray(obj.questions) &&
+    Array.isArray(obj.attempts) &&
+    Array.isArray(obj.answers)
+  );
+}
+
+function listBackupFiles(): string[] {
+  if (!fs.existsSync(BACKUP_DIR)) return [];
+  return fs
+    .readdirSync(BACKUP_DIR)
+    .filter((f) => f.startsWith('codecraft_db.') && f.endsWith('.json'))
+    .sort()
+    .reverse();
+}
+
+function pruneOldBackups(): void {
+  const files = listBackupFiles();
+  for (let i = MAX_BACKUPS; i < files.length; i++) {
+    try {
+      fs.unlinkSync(path.join(BACKUP_DIR, files[i]));
+    } catch {
+      // Ignore cleanup failure
+    }
+  }
+}
+
+export function createBackupSnapshot(reason = 'auto'): string | null {
+  try {
+    if (!fs.existsSync(DB_FILE)) return null;
+    if (!fs.existsSync(BACKUP_DIR)) {
+      fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    }
+    const safeReason = reason.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24) || 'auto';
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const backupName = `codecraft_db.${safeReason}.${stamp}.${crypto.randomBytes(2).toString('hex')}.json`;
+    const backupPath = path.join(BACKUP_DIR, backupName);
+    const tmpPath = `${backupPath}.tmp`;
+    const content = fs.readFileSync(DB_FILE);
+    // Verify the source bytes parse as a valid database before saving snapshot
+    const parsed = JSON.parse(content.toString('utf8'));
+    if (!isValidDbShape(parsed)) {
+      console.error('[DB Backup] Refusing to snapshot invalid database payload.');
+      return null;
+    }
+    const fd = fs.openSync(tmpPath, 'w');
+    try {
+      fs.writeFileSync(fd, content);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(tmpPath, backupPath);
+    lastBackupAtMs = Date.now();
+    mutationsSinceBackup = 0;
+    pruneOldBackups();
+    return backupPath;
+  } catch (err) {
+    console.error('[DB Backup] Failed to create backup snapshot:', err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+function tryLoadLatestValidBackup(): { data: Partial<DatabaseSchema>; file: string } | null {
+  const files = listBackupFiles();
+  for (const name of files) {
+    const fullPath = path.join(BACKUP_DIR, name);
+    try {
+      const raw = fs.readFileSync(fullPath, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (isValidDbShape(parsed)) {
+        return { data: parsed, file: name };
+      }
+    } catch {
+      // Try next older backup
+    }
+  }
+  return null;
+}
+
+function hydrateDbObject(parsed: Partial<DatabaseSchema>): DatabaseSchema {
+  return {
+    ...createInitialDb(),
+    ...parsed,
+    settings: { ...defaultSettings(), ...(parsed.settings || {}) },
+  };
+}
+
 function ensureLoaded(): DatabaseSchema {
   if (dbCache) return dbCache;
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   if (fs.existsSync(DB_FILE)) {
+    let parsed: Partial<DatabaseSchema> | null = null;
     try {
       const raw = fs.readFileSync(DB_FILE, 'utf8');
-      const parsed = JSON.parse(raw) as Partial<DatabaseSchema>;
-      dbCache = {
-        ...createInitialDb(),
-        ...parsed,
-        settings: { ...defaultSettings(), ...(parsed.settings || {}) },
-      };
-      const hasLegacyBank =
-        !dbCache.questions ||
-        dbCache.questions.length === 0 ||
-        (parsed.version || 1) < 2 ||
-        dbCache.questions.some((q) => (q as { type: string }).type === 'fill_blank' || (q as { section: string }).section === 'D');
-      if (hasLegacyBank) {
-        const freshSettings = defaultSettings();
-        dbCache.questions = createSeedQuestions();
-        dbCache.version = 4;
-        dbCache.settings.rawTotalMarks = computeRawTotal(dbCache.questions.filter((q) => q.published));
-        dbCache.settings.finalTotalMarks = 100;
-        dbCache.settings.approvedQuestionCount = 50;
-        dbCache.settings.approvedTotalMarks = 100;
-        dbCache.settings.instructions = freshSettings.instructions;
-        dbCache.settings.updatedAt = new Date().toISOString();
-        saveDb(dbCache);
-      } else {
-        // Idempotent v4 migration:
-        // - Preserve Q1–Q45 content, IDs, options, answer keys, and test cases verbatim.
-        // - Append Q46–Q50 if missing (deduplicated by id & questionNumber).
-        // - Ensure all 50 questions (Q1–Q50) are published and active in the student exam.
-        // - Ensure all 15 Section C Output Prediction questions (Q36–Q50) carry 2 marks each (15×2=30).
-        // - Total: 25×2 + 10×2 + 15×2 = 100 marks (pass ≥ 50/100).
-        const now = new Date().toISOString();
-        const freshSettings = defaultSettings();
-        const existingIds = new Set(dbCache.questions.map((q) => q.id));
-        const existingNums = new Set(dbCache.questions.map((q) => q.questionNumber));
-        const additions = createAdditionalSectionCQuestions(now).filter(
-          (q) => !existingIds.has(q.id) && !existingNums.has(q.questionNumber)
-        );
-        let changed = false;
-        if (additions.length > 0) {
-          dbCache.questions.push(...additions);
-          dbCache.questions.sort((a, b) => a.questionNumber - b.questionNumber);
+      const candidate = JSON.parse(raw);
+      if (!isValidDbShape(candidate)) {
+        throw new Error('Database JSON does not match expected schema arrays.');
+      }
+      parsed = candidate;
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error(`[DB CRITICAL] Failed to read primary database file (${errMsg}). Attempting backup recovery — primary file will NOT be overwritten.`);
+      // Preserve the unreadable file for forensic recovery before doing anything else
+      try {
+        const quarantine = `${DB_FILE}.corrupt.${Date.now()}.bak`;
+        fs.copyFileSync(DB_FILE, quarantine);
+        console.error(`[DB CRITICAL] Preserved unreadable DB copy at ${quarantine}`);
+      } catch {
+        // Ignore copy error
+      }
+      const recovered = tryLoadLatestValidBackup();
+      if (!recovered) {
+        dbLoadError = `Primary database unreadable and no valid backup found: ${errMsg}`;
+        throw new Error(dbLoadError);
+      }
+      console.warn(`[DB RECOVERY] Restored in-memory state from verified backup: ${recovered.file}`);
+      restoredFromBackup = recovered.file;
+      parsed = recovered.data;
+    }
+
+    dbCache = hydrateDbObject(parsed);
+    dbLoadError = null;
+
+    const hasLegacyBank =
+      !dbCache.questions ||
+      dbCache.questions.length === 0 ||
+      (parsed.version || 1) < 2 ||
+      dbCache.questions.some((q) => (q as { type: string }).type === 'fill_blank' || (q as { section: string }).section === 'D');
+    if (hasLegacyBank) {
+      createBackupSnapshot('pre-legacy-migration');
+      const freshSettings = defaultSettings();
+      dbCache.questions = createSeedQuestions();
+      dbCache.version = 4;
+      dbCache.settings.rawTotalMarks = computeRawTotal(dbCache.questions.filter((q) => q.published));
+      dbCache.settings.finalTotalMarks = 100;
+      dbCache.settings.approvedQuestionCount = 50;
+      dbCache.settings.approvedTotalMarks = 100;
+      dbCache.settings.instructions = freshSettings.instructions;
+      dbCache.settings.updatedAt = new Date().toISOString();
+      saveDb(dbCache);
+    } else {
+      // Idempotent v4 migration:
+      // - Preserve Q1–Q45 content, IDs, options, answer keys, and test cases verbatim.
+      // - Append Q46–Q50 if missing (deduplicated by id & questionNumber).
+      // - Ensure all 50 questions (Q1–Q50) are published and active in the student exam.
+      // - Ensure all 15 Section C Output Prediction questions (Q36–Q50) carry 2 marks each (15×2=30).
+      // - Total: 25×2 + 10×2 + 15×2 = 100 marks (pass ≥ 50/100).
+      const now = new Date().toISOString();
+      const freshSettings = defaultSettings();
+      const existingIds = new Set(dbCache.questions.map((q) => q.id));
+      const existingNums = new Set(dbCache.questions.map((q) => q.questionNumber));
+      const additions = createAdditionalSectionCQuestions(now).filter(
+        (q) => !existingIds.has(q.id) && !existingNums.has(q.questionNumber)
+      );
+      let changed = false;
+      if (additions.length > 0) {
+        dbCache.questions.push(...additions);
+        dbCache.questions.sort((a, b) => a.questionNumber - b.questionNumber);
+        changed = true;
+      }
+      const newIds = new Set(['q-c-11', 'q-c-12', 'q-c-13', 'q-c-14', 'q-c-15']);
+      for (const q of dbCache.questions) {
+        if (q.section === 'C' && q.questionNumber >= 36 && q.questionNumber <= 50 && q.marks !== 2) {
+          q.marks = 2;
+          q.updatedAt = now;
           changed = true;
         }
-        const newIds = new Set(['q-c-11', 'q-c-12', 'q-c-13', 'q-c-14', 'q-c-15']);
-        for (const q of dbCache.questions) {
-          if (q.section === 'C' && q.questionNumber >= 36 && q.questionNumber <= 50 && q.marks !== 2) {
-            q.marks = 2;
-            q.updatedAt = now;
-            changed = true;
-          }
-          if ((newIds.has(q.id) || (q.questionNumber >= 46 && q.questionNumber <= 50)) && (!q.published || q.pendingApproval)) {
-            q.published = true;
-            q.pendingApproval = false;
-            q.updatedAt = now;
-            changed = true;
-          }
-        }
-        if ((parsed.version || 2) < 4 || dbCache.settings.approvedQuestionCount !== 50 || dbCache.settings.approvedTotalMarks !== 100 || dbCache.settings.finalTotalMarks !== 100) {
-          dbCache.version = 4;
-          dbCache.settings.approvedQuestionCount = 50;
-          dbCache.settings.approvedTotalMarks = 100;
-          dbCache.settings.finalTotalMarks = 100;
-          dbCache.settings.rawTotalMarks = computeRawTotal(dbCache.questions.filter((q) => q.published));
-          dbCache.settings.instructions = freshSettings.instructions;
-          dbCache.settings.updatedAt = now;
+        if ((newIds.has(q.id) || (q.questionNumber >= 46 && q.questionNumber <= 50)) && (!q.published || q.pendingApproval)) {
+          q.published = true;
+          q.pendingApproval = false;
+          q.updatedAt = now;
           changed = true;
-        }
-        if (changed) {
-          dbCache.settings.rawTotalMarks = computeRawTotal(dbCache.questions.filter((q) => q.published));
-          saveDb(dbCache);
         }
       }
-      return dbCache;
-    } catch {
-      dbCache = createInitialDb();
-      saveDb(dbCache);
-      return dbCache;
+      if ((parsed.version || 2) < 4 || dbCache.settings.approvedQuestionCount !== 50 || dbCache.settings.approvedTotalMarks !== 100 || dbCache.settings.finalTotalMarks !== 100) {
+        dbCache.version = 4;
+        dbCache.settings.approvedQuestionCount = 50;
+        dbCache.settings.approvedTotalMarks = 100;
+        dbCache.settings.finalTotalMarks = 100;
+        dbCache.settings.rawTotalMarks = computeRawTotal(dbCache.questions.filter((q) => q.published));
+        dbCache.settings.instructions = freshSettings.instructions;
+        dbCache.settings.updatedAt = now;
+        changed = true;
+      }
+      if (changed) {
+        createBackupSnapshot('pre-v4-migration');
+        dbCache.settings.rawTotalMarks = computeRawTotal(dbCache.questions.filter((q) => q.published));
+        saveDb(dbCache);
+      }
     }
+    return dbCache;
   }
+
+  // Only initialize a brand-new database when NO primary file exists AND NO backups exist
+  const recovered = tryLoadLatestValidBackup();
+  if (recovered) {
+    console.warn(`[DB RECOVERY] Primary DB file missing; restored from verified backup: ${recovered.file}`);
+    restoredFromBackup = recovered.file;
+    dbCache = hydrateDbObject(recovered.data);
+    saveDb(dbCache);
+    return dbCache;
+  }
+
   dbCache = createInitialDb();
   saveDb(dbCache);
   return dbCache;
@@ -225,9 +361,20 @@ function saveDb(db: DatabaseSchema): void {
   writeSequence = (writeSequence + 1) % 1_000_000;
   const tmpFile = `${DB_FILE}.${process.pid}.${Date.now()}.${writeSequence}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   try {
-    fs.writeFileSync(tmpFile, JSON.stringify(db, null, 2), 'utf8');
+    // Compact serialization reduces write payload and event-loop blocking under concurrent load
+    const serialized = JSON.stringify(db);
+    const fd = fs.openSync(tmpFile, 'w');
+    try {
+      fs.writeFileSync(fd, serialized, 'utf8');
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
     fs.renameSync(tmpFile, DB_FILE);
+    lastWriteAt = new Date().toISOString();
+    lastWriteError = null;
   } catch (err) {
+    lastWriteError = err instanceof Error ? err.message : String(err);
     try {
       if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
     } catch {
@@ -237,10 +384,87 @@ function saveDb(db: DatabaseSchema): void {
   }
 }
 
+export function getDatabaseHealth(): {
+  ok: boolean;
+  readable: boolean;
+  writable: boolean;
+  lastWriteAt: string | null;
+  lastWriteError: string | null;
+  loadError: string | null;
+  restoredFromBackup: string | null;
+  backupCount: number;
+  fileSizeBytes: number;
+  counts: {
+    students: number;
+    questions: number;
+    attempts: number;
+    answers: number;
+    results: number;
+    certificates: number;
+  } | null;
+} {
+  let readable = false;
+  let writable = false;
+  let fileSizeBytes = 0;
+  let counts: {
+    students: number;
+    questions: number;
+    attempts: number;
+    answers: number;
+    results: number;
+    certificates: number;
+  } | null = null;
+
+  try {
+    const db = ensureLoaded();
+    readable = true;
+    counts = {
+      students: db.students.length,
+      questions: db.questions.length,
+      attempts: db.attempts.length,
+      answers: db.answers.length,
+      results: db.results.length,
+      certificates: db.certificates.length,
+    };
+  } catch {
+    readable = false;
+  }
+
+  try {
+    if (fs.existsSync(DB_FILE)) {
+      fileSizeBytes = fs.statSync(DB_FILE).size;
+    }
+    fs.accessSync(DATA_DIR, fs.constants.W_OK);
+    writable = true;
+  } catch {
+    writable = false;
+  }
+
+  return {
+    ok: readable && writable && !lastWriteError,
+    readable,
+    writable,
+    lastWriteAt,
+    lastWriteError,
+    loadError: dbLoadError,
+    restoredFromBackup,
+    backupCount: listBackupFiles().length,
+    fileSizeBytes,
+    counts,
+  };
+}
+
 export function mutateDb<T>(fn: (db: DatabaseSchema) => T): T {
   const db = ensureLoaded();
   const result = fn(db);
   saveDb(db);
+  mutationsSinceBackup += 1;
+  if (
+    mutationsSinceBackup >= AUTO_BACKUP_MUTATION_THRESHOLD ||
+    Date.now() - lastBackupAtMs >= AUTO_BACKUP_MIN_INTERVAL_MS
+  ) {
+    createBackupSnapshot('auto');
+  }
   return result;
 }
 

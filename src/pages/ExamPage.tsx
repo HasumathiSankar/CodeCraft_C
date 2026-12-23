@@ -1024,19 +1024,25 @@ export function ExamPage({
 
       setCodeOutput((prev) => ({ ...prev, [qId]: res }));
 
-      // Code is ALWAYS persisted to DB by backend on 200 OK, even when compilation fails or compiler is unavailable
+      // Code is ALWAYS persisted to DB by backend on 200 OK, even when compilation fails or compiler is unavailable.
+      // Only mark as 'saved' if the student has not typed newer code while evaluation was running.
       const queued = pendingRef.current[qId];
       if (queued && queued.clientVersion <= version) {
         setPendingQueueItem(null, qId);
       }
-      setQuestionSaveStates((prev) => ({ ...prev, [qId]: 'saved' }));
+      const hasNewerLocalEdit = (versionsRef.current[qId] || 0) > version;
+      if (!hasNewerLocalEdit) {
+        setQuestionSaveStates((prev) => ({ ...prev, [qId]: 'saved' }));
+      }
       setCodeSaveFeedback((prev) => ({
         ...prev,
         [qId]: {
-          tone: 'saved',
-          text: res.available
-            ? 'Saved successfully · Code evaluated against test cases.'
-            : 'Saved successfully · Your code is saved for evaluation even though the compiler is currently unavailable.',
+          tone: hasNewerLocalEdit ? 'saving' : 'saved',
+          text: hasNewerLocalEdit
+            ? 'Earlier snapshot evaluated · Saving your latest changes...'
+            : res.available
+              ? 'Saved successfully · Code evaluated against test cases.'
+              : 'Saved successfully · Your code is saved for evaluation even though the compiler is currently unavailable.',
         },
       }));
     } catch (err) {
@@ -1302,6 +1308,32 @@ export function ExamPage({
               Dismiss
             </button>
           </div>
+        </div>
+      )}
+
+      {(!isOnline || pendingCount > 0 || stats.failed > 0) && (
+        <div className="bg-amber-50 border-b border-amber-400 px-6 py-2.5 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-3">
+          <span className="flex items-center gap-2 font-medium">
+            {!isOnline ? (
+              <CloudOff className="w-4 h-4 text-amber-700 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-4 h-4 text-red-700 shrink-0" />
+            )}
+            {!isOnline
+              ? `Connection lost. ${pendingCount > 0 ? `${pendingCount} unsaved change(s) are` : 'Your editor content is'} stored safely on this device and will sync automatically when online.`
+              : pendingCount > 0
+                ? `${pendingCount} change(s) waiting to sync with the server. Do not close this tab until saved.`
+                : `${stats.failed} answer(s) failed to save. Your work is kept locally in the editor.`}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              flushPendingQueue().catch(() => undefined);
+            }}
+            className="px-3 py-1 rounded bg-[#102C54] hover:bg-[#1B3F72] text-[#FFFDF5] font-semibold cursor-pointer shrink-0"
+          >
+            Retry Save Now
+          </button>
         </div>
       )}
 

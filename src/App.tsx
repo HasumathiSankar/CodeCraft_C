@@ -29,11 +29,17 @@ export default function App() {
   const [config, setConfig] = useState<PublicSiteConfig | null>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [activeExam, setActiveExam] = useState<ActiveExamState | null>(null);
+  const [configError, setConfigError] = useState<string>('');
 
   const loadConfig = useCallback(() => {
     apiFetch<PublicSiteConfig>('/api/public/config')
-      .then(setConfig)
-      .catch(() => undefined);
+      .then((next) => {
+        setConfig(next);
+        setConfigError('');
+      })
+      .catch((err) => {
+        setConfigError(err instanceof Error ? err.message : 'Unable to connect to the server.');
+      });
   }, []);
 
   useEffect(() => {
@@ -169,5 +175,24 @@ export default function App() {
     );
   }
 
-  return <LandingPage config={config} onNavigate={navigate} />;
+  const connectionBanner =
+    configError && !activeExam ? (
+      <div className="bg-amber-50 border-b border-amber-300 px-4 py-2 text-xs text-amber-950 flex flex-wrap items-center justify-center gap-3">
+        <span>{configError}</span>
+        <button
+          type="button"
+          onClick={loadConfig}
+          className="px-2.5 py-1 rounded bg-[#102C54] text-[#FFFDF5] font-semibold cursor-pointer"
+        >
+          Retry Connection
+        </button>
+      </div>
+    ) : null;
+
+  return (
+    <>
+      {connectionBanner}
+      <LandingPage config={config} onNavigate={navigate} />
+    </>
+  );
 }

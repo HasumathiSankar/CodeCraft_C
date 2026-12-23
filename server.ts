@@ -20,8 +20,10 @@ import {
   buildLeaderboard,
   computeRawTotal,
   createAttemptRandomization,
+  createBackupSnapshot,
   generateCertificateCode,
   generateStudentCode,
+  getDatabaseHealth,
   isAnswerValid,
   mapDisplayOptionToCanonical,
   mutateDb,
@@ -68,6 +70,28 @@ interface AuthRequest extends Request {
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
+
+// Express 4 does not catch rejected promises from async handlers automatically.
+// Wrapping async routes ensures errors return JSON instead of hanging requests.
+function asyncHandler(
+  fn: (req: AuthRequest, res: Response, next: NextFunction) => Promise<void>
+) {
+  return (req: AuthRequest, res: Response, next: NextFunction) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
+
+function logServerEvent(level: 'info' | 'warn' | 'error', event: string, meta?: Record<string, unknown>): void {
+  const payload = {
+    ts: new Date().toISOString(),
+    level,
+    event,
+    ...(meta || {}),
+  };
+  if (level === 'error') console.error(JSON.stringify(payload));
+  else if (level === 'warn') console.warn(JSON.stringify(payload));
+  else console.log(JSON.stringify(payload));
+}
 
 function getClientIp(req: Request): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -341,7 +365,21 @@ async function startServer() {
   // PUBLIC ROUTES
   // ---------------------------------------------------------------------------
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', timestamp: new Date().toISOString() });
+    const dbHealth = getDatabaseHealth();
+    const healthy = dbHealth.ok;
+    res.status(healthy ? 200 : 503).json({
+      status: healthy ? 'ok' : 'degraded',
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      database: {
+        ok: dbHealth.ok,
+        readable: dbHealth.readable,
+        writable: dbHealth.writable,
+        lastWriteAt: dbHealth.lastWriteAt,
+        backupCount: dbHealth.backupCount,
+        counts: dbHealth.counts,
+      },
+    });
   });
 
   app.get('/api/public/config', (_req, res) => {
@@ -370,7 +408,7 @@ async function startServer() {
   // ---------------------------------------------------------------------------
   // AUTH ROUTES — STUDENT
   // ---------------------------------------------------------------------------
-  app.post('/api/auth/student/register', async (req, res) => {
+  app.post('/api/auth/student/register', asyncHandler(async (req, res) => {
     const dbRead = readDb();
     if (!dbRead.settings.registrationOpen) {
       res.status(403).json({ error: 'Student registration is currently closed by the administrator.' });
@@ -473,9 +511,9 @@ async function startServer() {
       token,
       user: toPublicStudent(created),
     });
-  });
+  }));
 
-  app.post('/api/auth/student/login', async (req, res) => {
+  app.post('/api/auth/student/login', asyncHandler(async (req, res) => {
     const registerNumber = String(req.body?.registerNumber || '').trim().toUpperCase();
     const password = String(req.body?.password || '');
 
@@ -515,7 +553,7 @@ async function startServer() {
       token,
       user: toPublicStudent(student),
     });
-  });
+  }));
 
   app.post('/api/auth/student/forgot-password', (req, res) => {
     const registerNumber = String(req.body?.registerNumber || '').trim().toUpperCase();
@@ -541,7 +579,7 @@ async function startServer() {
     });
   });
 
-  app.post('/api/auth/admin/setup', async (req, res) => {
+  app.post('/api/auth/admin/setup', asyncHandler(async (req, res) => {
     if (hasEnvAdmin()) {
       res.status(403).json({ error: 'Administrator credentials are already configured via server environment.' });
       return;
@@ -604,9 +642,9 @@ async function startServer() {
       token,
       user: { id: admin.id, username: admin.username, fullName: admin.fullName, email: admin.email },
     });
-  });
+  }));
 
-  app.post('/api/auth/admin/login', async (req, res) => {
+  app.post('/api/auth/admin/login', asyncHandler(async (req, res) => {
     const username = String(req.body?.username || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
     if (!username || !password) {
@@ -664,7 +702,7 @@ async function startServer() {
       token,
       user: { id: admin.id, username: admin.username, fullName: admin.fullName, email: admin.email },
     });
-  });
+  }));
 
   app.post('/api/auth/logout', requireAuth, (req: AuthRequest, res) => {
     if (req.auth) {
@@ -852,7 +890,7 @@ async function startServer() {
     sendCertificatePdfResponse(res, verifiedCert, db.settings);
   });
 
-  app.post('/api/exam/start', requireStudent, async (req: AuthRequest, res) => {
+  app.post('/api/exam/start', requireStudent, asyncHandler(async (req: AuthRequest, res) => {
     const studentId = req.auth!.sub;
     const now = new Date();
 
@@ -965,9 +1003,9 @@ async function startServer() {
       savedAnswers: startOutcome.savedAnswers,
       resumed: startOutcome.kind === 'resumed',
     });
-  });
+  }));
 
-  app.post('/api/exam/save-answer', requireStudent, async (req: AuthRequest, res) => {
+  app.post('/api/exam/save-answer', requireStudent, asyncHandler(async (req: AuthRequest, res) => {
     const attemptId = String(req.body?.attemptId || '');
     const questionId = String(req.body?.questionId || '');
     const answerText = typeof req.body?.answerText === 'string' ? req.body.answerText.slice(0, 30000) : '';
@@ -1052,7 +1090,7 @@ async function startServer() {
     });
 
     res.json({ ok: true, ...outcome });
-  });
+  }));
 
   app.post('/api/exam/violation', requireStudent, (req: AuthRequest, res) => {
     const attemptId = String(req.body?.attemptId || '');
@@ -1170,7 +1208,7 @@ async function startServer() {
     res.json({ ok: true, disqualified: false, ...updatedCounts });
   });
 
-  app.post('/api/exam/run-code', requireStudent, async (req: AuthRequest, res) => {
+  app.post('/api/exam/run-code', requireStudent, asyncHandler(async (req: AuthRequest, res) => {
     const attemptId = String(req.body?.attemptId || '');
     const sourceCode = typeof req.body?.sourceCode === 'string' ? req.body.sourceCode : '';
     const stdin = typeof req.body?.stdin === 'string' ? req.body.stdin.slice(0, 10000) : '';
@@ -1218,9 +1256,9 @@ async function startServer() {
       }
     }
     res.json(result);
-  });
+  }));
 
-  app.post('/api/exam/submit-code', requireStudent, async (req: AuthRequest, res) => {
+  app.post('/api/exam/submit-code', requireStudent, asyncHandler(async (req: AuthRequest, res) => {
     const attemptId = String(req.body?.attemptId || '');
     const questionId = String(req.body?.questionId || '');
     const sourceCode = typeof req.body?.sourceCode === 'string' ? req.body.sourceCode : '';
@@ -1337,9 +1375,9 @@ async function startServer() {
       totalCount: evalRes.totalCount,
       marksAwarded: evalRes.marksAwarded,
     });
-  });
+  }));
 
-  app.post('/api/exam/submit', requireStudent, async (req: AuthRequest, res) => {
+  app.post('/api/exam/submit', requireStudent, asyncHandler(async (req: AuthRequest, res) => {
     const attemptId = String(req.body?.attemptId || '');
     const auto = Boolean(req.body?.auto);
     const dbRead = readDb();
@@ -1390,7 +1428,7 @@ async function startServer() {
       }
       res.status(500).json({ error: err instanceof Error ? err.message : 'Evaluation failed.' });
     }
-  });
+  }));
 
   // ---------------------------------------------------------------------------
   // ADMIN ROUTES — ALL PROTECTED BY requireAdmin
@@ -1546,7 +1584,7 @@ async function startServer() {
     res.json({ students });
   });
 
-  app.put('/api/admin/students/:id', requireAdmin, async (req: AuthRequest, res) => {
+  app.put('/api/admin/students/:id', requireAdmin, asyncHandler(async (req: AuthRequest, res) => {
     const id = req.params.id;
     const fullName = typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : undefined;
     const department = typeof req.body?.department === 'string' ? req.body.department.trim() : undefined;
@@ -1595,7 +1633,7 @@ async function startServer() {
     } catch {
       res.status(404).json({ error: 'Student not found.' });
     }
-  });
+  }));
 
   app.delete('/api/admin/students/:id', requireAdmin, (req: AuthRequest, res) => {
     const id = req.params.id;
@@ -1885,7 +1923,7 @@ async function startServer() {
     res.json({ results, submissions });
   });
 
-  app.post('/api/admin/results/:attemptId/reevaluate', requireAdmin, async (req: AuthRequest, res) => {
+  app.post('/api/admin/results/:attemptId/reevaluate', requireAdmin, asyncHandler(async (req: AuthRequest, res) => {
     try {
       const updated = await reevaluateAttempt(req.params.attemptId);
       mutateDb((db) => {
@@ -1902,7 +1940,7 @@ async function startServer() {
     } catch (err) {
       res.status(404).json({ error: err instanceof Error ? err.message : 'Unable to re-evaluate attempt.' });
     }
-  });
+  }));
 
   app.put('/api/admin/results/:resultId/adjust', requireAdmin, (req: AuthRequest, res) => {
     const resultId = req.params.resultId;
@@ -2317,6 +2355,11 @@ async function startServer() {
     res.json({ published: db.settings.leaderboardPublished, entries: buildLeaderboard(db) });
   });
 
+  // Return structured JSON 404 for unknown API endpoints instead of SPA HTML
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
   // ---------------------------------------------------------------------------
   // VITE MIDDLEWARE (DEV) OR STATIC DIST (PRODUCTION)
   // ---------------------------------------------------------------------------
@@ -2336,12 +2379,101 @@ async function startServer() {
     }
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  // Global error handler — ensures JSON responses instead of raw HTML error pages or crashes
+  app.use((err: Error & { status?: number; statusCode?: number; type?: string }, req: Request, res: Response, _next: NextFunction) => {
+    if (err.type === 'entity.parse.failed') {
+      res.status(400).json({ error: 'Invalid JSON request payload.' });
+      return;
+    }
+    if (err.type === 'entity.too.large' || err.status === 413) {
+      res.status(413).json({ error: 'Request payload is too large.' });
+      return;
+    }
+    const status = err.statusCode || err.status || 500;
+    logServerEvent('error', 'http_request_error', {
+      method: req.method,
+      path: req.path,
+      status,
+      message: err.message || 'Unhandled server error',
+    });
+    if (res.headersSent) return;
+    res.status(status >= 400 && status < 600 ? status : 500).json({
+      error: status >= 500
+        ? 'The server encountered a temporary error. Your saved work is protected — please retry in a moment.'
+        : err.message || 'Request could not be completed.',
+    });
+  });
+
+  // Verify database readiness at boot without overwriting existing data
+  const bootDbHealth = getDatabaseHealth();
+  if (!bootDbHealth.ok) {
+    logServerEvent('error', 'startup_db_unhealthy', {
+      readable: bootDbHealth.readable,
+      writable: bootDbHealth.writable,
+      loadError: bootDbHealth.loadError,
+      lastWriteError: bootDbHealth.lastWriteError,
+    });
+  } else {
+    createBackupSnapshot('startup');
+    logServerEvent('info', 'startup_db_ready', {
+      counts: bootDbHealth.counts,
+      backupCount: bootDbHealth.backupCount,
+      restoredFromBackup: bootDbHealth.restoredFromBackup,
+      sessionSecretConfigured: Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16),
+      adminEnvConfigured: hasEnvAdmin(),
+    });
+  }
+
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    logServerEvent('info', 'server_started', {
+      port: PORT,
+      host: '0.0.0.0',
+      mode: isProduction ? 'production' : 'development',
+    });
     console.log(`CodeCraft C server running on http://localhost:${PORT}`);
+  });
+
+  // Match reverse-proxy idle timeouts to avoid intermittent 502 / "Server Unavailable" races
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  server.requestTimeout = 120_000;
+
+  let shuttingDown = false;
+  const gracefulShutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logServerEvent('info', 'shutdown_initiated', { signal });
+    createBackupSnapshot('shutdown');
+    server.close(() => {
+      logServerEvent('info', 'shutdown_complete', { signal });
+      process.exit(0);
+    });
+    setTimeout(() => {
+      logServerEvent('warn', 'shutdown_forced_exit', { signal });
+      process.exit(0);
+    }, 8000).unref();
+  };
+
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+  process.on('unhandledRejection', (reason) => {
+    logServerEvent('error', 'unhandled_rejection', {
+      message: reason instanceof Error ? reason.message : String(reason),
+    });
+  });
+  process.on('uncaughtException', (err) => {
+    logServerEvent('error', 'uncaught_exception', {
+      message: err.message,
+      name: err.name,
+    });
+    createBackupSnapshot('crash');
+    process.exit(1);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start server:', err);
+  logServerEvent('error', 'server_start_failed', {
+    message: err instanceof Error ? err.message : String(err),
+  });
   process.exit(1);
 });

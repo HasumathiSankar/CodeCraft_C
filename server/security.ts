@@ -141,8 +141,22 @@ export function verifyToken(token: string | undefined): TokenPayload | null {
 /** Simple sliding-window in-memory rate limiter for auth routes */
 const attemptsMap = new Map<string, number[]>();
 
+function pruneRateLimits(now: number, maxWindowMs: number): void {
+  for (const [k, history] of attemptsMap.entries()) {
+    const active = history.filter((ts) => now - ts < maxWindowMs);
+    if (active.length === 0) {
+      attemptsMap.delete(k);
+    } else if (active.length !== history.length) {
+      attemptsMap.set(k, active);
+    }
+  }
+}
+
 export function checkRateLimit(key: string, maxAttempts = 8, windowMs = 15 * 60 * 1000): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
+  if (attemptsMap.size > 2000) {
+    pruneRateLimits(now, windowMs);
+  }
   const history = (attemptsMap.get(key) || []).filter((ts) => now - ts < windowMs);
   if (history.length >= maxAttempts) {
     const oldest = history[0];

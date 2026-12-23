@@ -50,13 +50,61 @@ export function isJudge0Configured(): boolean {
   return true; // Remote Judge0 CE + isolated Wandbox GCC C11 fallback available
 }
 
-const MAX_CONCURRENT_COMPILES = Math.max(2, Number(process.env.COMPILER_MAX_CONCURRENCY || '12') || 12);
+const MAX_CONCURRENT_COMPILES = Math.max(2, Number(process.env.COMPILER_MAX_CONCURRENCY || '16') || 16);
+const MAX_COMPILE_QUEUE_WAIT_MS = 15000;
+const MAX_EVAL_TOTAL_MS = 28000;
 let activeCompiles = 0;
 const compileWaitQueue: Array<() => void> = [];
 
+// Per-provider circuit breakers prevent hanging every student when an external compiler API is down
+const circuitState = {
+  judge0: { consecutiveFailures: 0, openUntil: 0 },
+  wandbox: { consecutiveFailures: 0, openUntil: 0 },
+};
+
+function recordProviderSuccess(provider: 'judge0' | 'wandbox'): void {
+  circuitState[provider].consecutiveFailures = 0;
+  circuitState[provider].openUntil = 0;
+}
+
+function recordProviderFailure(provider: 'judge0' | 'wandbox', cooldownMs: number): void {
+  const st = circuitState[provider];
+  st.consecutiveFailures += 1;
+  if (st.consecutiveFailures >= 3) {
+    st.openUntil = Date.now() + cooldownMs;
+  }
+}
+
+function isCircuitOpen(provider: 'judge0' | 'wandbox'): boolean {
+  return Date.now() < circuitState[provider].openUntil;
+}
+
+class CompileQueueTimeoutError extends Error {
+  constructor() {
+    super('The compiler queue is busy right now. Your code is saved safely — please retry evaluation in a moment.');
+    this.name = 'CompileQueueTimeoutError';
+  }
+}
+
 async function withCompileSlot<T>(task: () => Promise<T>): Promise<T> {
   if (activeCompiles >= MAX_CONCURRENT_COMPILES) {
-    await new Promise<void>((resolve) => compileWaitQueue.push(resolve));
+    await new Promise<void>((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        const idx = compileWaitQueue.indexOf(onSlot);
+        if (idx >= 0) compileWaitQueue.splice(idx, 1);
+        reject(new CompileQueueTimeoutError());
+      }, MAX_COMPILE_QUEUE_WAIT_MS);
+      const onSlot = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      compileWaitQueue.push(onSlot);
+    });
   }
   activeCompiles += 1;
   try {
@@ -372,38 +420,76 @@ export async function executeCWithJudge0(
     };
   }
 
-  return withCompileSlot(async () => {
-    // Primary: Judge0 API (explicitly configured or default CE endpoint)
-    const judge0Res = await executeViaJudge0(sourceCode, stdin, expectedOutput);
-    if (judge0Res.available) {
-      return judge0Res;
-    }
+  try {
+    return await withCompileSlot(async () => {
+      let judge0Res: CompilerExecResult | null = null;
+      const hasCustomJudge0 = Boolean(process.env.JUDGE0_API_KEY);
 
-    // If user explicitly configured a dedicated Judge0 API key and it failed auth, report clearly first
-    const hasCustomJudge0 = Boolean(process.env.JUDGE0_API_KEY);
-    if (hasCustomJudge0 && judge0Res.status === 'Invalid Compiler API Key') {
-      return judge0Res;
-    }
+      // Primary: Judge0 API (skip briefly when circuit is open due to repeated outages)
+      if (!isCircuitOpen('judge0')) {
+        judge0Res = await executeViaJudge0(sourceCode, stdin, expectedOutput);
+        if (judge0Res.available) {
+          recordProviderSuccess('judge0');
+          return judge0Res;
+        }
+        recordProviderFailure('judge0', 30000);
+        if (hasCustomJudge0 && judge0Res.status === 'Invalid Compiler API Key') {
+          return judge0Res;
+        }
+      }
 
-    // Fallback: Isolated remote GCC 13.2.0 C11 compiler (Wandbox)
-    const fallbackRes = await executeViaWandbox(sourceCode, stdin);
-    if (fallbackRes.available) {
-      return fallbackRes;
-    }
+      // Fallback: Isolated remote GCC 13.2.0 C11 compiler (Wandbox)
+      if (!isCircuitOpen('wandbox')) {
+        const fallbackRes = await executeViaWandbox(sourceCode, stdin);
+        if (fallbackRes.available) {
+          recordProviderSuccess('wandbox');
+          return fallbackRes;
+        }
+        recordProviderFailure('wandbox', 15000);
+        return {
+          available: false,
+          provider: 'Unavailable',
+          statusId: 0,
+          status: 'Compiler Service Unavailable',
+          stdout: '',
+          stderr: '',
+          compileOutput: '',
+          time: null,
+          memory: null,
+          message: `${judge0Res?.message || 'Judge0 temporarily bypassed after repeated errors.'} Fallback compiler status: ${fallbackRes.message || 'Unavailable.'} Your code is saved safely.`,
+        };
+      }
 
-    return {
-      available: false,
-      provider: 'Unavailable',
-      statusId: 0,
-      status: 'Compiler Service Unavailable',
-      stdout: '',
-      stderr: '',
-      compileOutput: '',
-      time: null,
-      memory: null,
-      message: `${judge0Res.message || 'Judge0 unavailable.'} Fallback compiler status: ${fallbackRes.message || 'Unavailable.'}`,
-    };
-  });
+      return {
+        available: false,
+        provider: 'Unavailable',
+        statusId: 0,
+        status: 'Compiler Service Unavailable',
+        stdout: '',
+        stderr: '',
+        compileOutput: '',
+        time: null,
+        memory: null,
+        message: 'Remote C compilers are temporarily unavailable. Your code is saved safely — please retry running in a moment.',
+      };
+    });
+  } catch (err) {
+    if (err instanceof CompileQueueTimeoutError) {
+      return {
+        available: false,
+        provider: 'Queue Busy',
+        statusId: 0,
+        status: 'Compiler Busy',
+        stdout: '',
+        stderr: '',
+        compileOutput: '',
+        time: null,
+        memory: null,
+        message: err.message,
+      };
+    }
+    throw err;
+  }
 }
 
 export async function evaluateTestCases(
@@ -443,7 +529,22 @@ export async function evaluateTestCases(
   let marksAwarded = 0;
   let passedCount = 0;
 
+  const evalStartedAt = Date.now();
   for (let i = 0; i < testCases.length; i++) {
+    if (Date.now() - evalStartedAt > MAX_EVAL_TOTAL_MS) {
+      return {
+        available: false,
+        provider,
+        status: 'Evaluation Timeout',
+        compileOutput: '',
+        stderr: '',
+        message: 'Evaluation took longer than expected. Your code is saved safely — please retry submission in a moment.',
+        testResults: results,
+        passedCount,
+        totalCount: testCases.length,
+        marksAwarded: 0,
+      };
+    }
     const tc = testCases[i];
     const run = await executeCWithJudge0(sourceCode, tc.input);
     provider = run.provider;
