@@ -23,6 +23,32 @@ interface MonitoringStats {
   compilerErrorCount: number;
 }
 
+interface RecoveryStatusSummary {
+  totalAttempts: number;
+  submitted: number;
+  inProgress: number;
+  incompleteExpired: number;
+  disqualified: number;
+  needsRecovery: number;
+}
+
+interface RecoveryAttemptRow {
+  attemptId: string;
+  studentId: string;
+  studentName: string;
+  registerNumber: string;
+  department: string;
+  status: string;
+  startedAt: string;
+  expiresAt: string;
+  submittedAt: string | null;
+  isExpired: boolean;
+  savedAnswersCount: number;
+  expectedCount: number;
+  missingQuestionNumbers: number[];
+  hasResult: boolean;
+}
+
 interface AdminAnalyticsTabProps {
   analytics: AnalyticsSummary;
   activeSessions: Array<{
@@ -40,6 +66,10 @@ interface AdminAnalyticsTabProps {
   monitoringStats?: MonitoringStats;
   compilerLogs?: CompilerLogRecord[];
   totalQuestions?: number;
+  recoveryStatus?: {
+    summary: RecoveryStatusSummary;
+    attempts: RecoveryAttemptRow[];
+  } | null;
 }
 
 const PIE_COLORS = ['#102C54', '#741B35'];
@@ -50,6 +80,7 @@ export function AdminAnalyticsTab({
   monitoringStats,
   compilerLogs = [],
   totalQuestions = 50,
+  recoveryStatus = null,
 }: AdminAnalyticsTabProps) {
   const kpis = [
     { label: 'Total Registered', value: analytics.totalRegistered, accent: 'text-[#102C54]' },
@@ -156,6 +187,102 @@ export function AdminAnalyticsTab({
           </div>
         )}
       </div>
+
+      {/* Attempt Recovery Audit (Read-Only) */}
+      {recoveryStatus && (
+        <div className="bg-white border border-[#102C54]/12 rounded-lg overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#102C54]/10 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-serif text-lg font-bold text-[#102C54]">Attempt Recovery Audit</h3>
+              <p className="text-xs text-[#102C54]/60">
+                Read-only verification of server-saved answers, missing questions, and submission status per attempt
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums">
+              <span className="text-[#102C54]">Total: {recoveryStatus.summary.totalAttempts}</span>
+              <span className="text-emerald-700">Submitted: {recoveryStatus.summary.submitted}</span>
+              <span className={recoveryStatus.summary.needsRecovery > 0 ? 'text-amber-700 font-semibold' : 'text-[#102C54]/60'}>
+                Needs Recovery: {recoveryStatus.summary.needsRecovery}
+              </span>
+              {recoveryStatus.summary.disqualified > 0 && (
+                <span className="text-[#741B35]">Disqualified: {recoveryStatus.summary.disqualified}</span>
+              )}
+            </div>
+          </div>
+
+          {recoveryStatus.attempts.length === 0 ? (
+            <div className="px-6 py-6 text-center text-xs text-[#102C54]/55">
+              No examination attempts recorded in the database.
+            </div>
+          ) : (
+            <div className="overflow-x-auto max-h-80 overflow-y-auto">
+              <table className="w-full text-xs">
+                <thead className="bg-[#FFFDF5] border-b border-[#102C54]/10 text-[#102C54]/65 sticky top-0">
+                  <tr>
+                    <th className="py-2.5 px-5 text-left font-semibold">Student</th>
+                    <th className="py-2.5 px-4 text-left font-semibold">Register No</th>
+                    <th className="py-2.5 px-4 text-left font-semibold">Attempt ID</th>
+                    <th className="py-2.5 px-4 text-left font-semibold">Status</th>
+                    <th className="py-2.5 px-4 text-left font-semibold">Saved Answers</th>
+                    <th className="py-2.5 px-4 text-left font-semibold">Expired</th>
+                    <th className="py-2.5 px-4 text-left font-semibold">Result</th>
+                    <th className="py-2.5 px-5 text-left font-semibold">Missing Q#</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#102C54]/8">
+                  {recoveryStatus.attempts.map((a) => {
+                    const isNeedsRecovery = a.status === 'in_progress' || a.status === 'incomplete_expired';
+                    const isSubmitted = a.status === 'submitted' || a.status === 'auto_submitted';
+                    const missingPreview =
+                      a.missingQuestionNumbers.length === 0
+                        ? 'None'
+                        : a.missingQuestionNumbers.length <= 8
+                          ? a.missingQuestionNumbers.join(', ')
+                          : `${a.missingQuestionNumbers.slice(0, 8).join(', ')} (+${a.missingQuestionNumbers.length - 8} more)`;
+                    return (
+                      <tr key={a.attemptId} className={isNeedsRecovery ? 'bg-amber-50/50' : undefined}>
+                        <td className="py-2.5 px-5 font-medium text-[#102C54] whitespace-nowrap">{a.studentName}</td>
+                        <td className="py-2.5 px-4 font-mono text-[#102C54]/75 whitespace-nowrap">{a.registerNumber}</td>
+                        <td className="py-2.5 px-4 font-mono text-[11px] text-[#102C54]/70 whitespace-nowrap" title={a.attemptId}>
+                          {a.attemptId.slice(0, 8)}…
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap font-semibold">
+                          <span
+                            className={
+                              isSubmitted
+                                ? 'text-emerald-700'
+                                : isNeedsRecovery
+                                  ? 'text-amber-700'
+                                  : 'text-[#741B35]'
+                            }
+                          >
+                            {a.status}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-4 font-mono tabular-nums whitespace-nowrap">
+                          {a.savedAnswersCount} / {a.expectedCount}
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          {a.isExpired ? <span className="text-amber-700 font-medium">Yes</span> : 'No'}
+                        </td>
+                        <td className="py-2.5 px-4 whitespace-nowrap">
+                          {a.hasResult ? <span className="text-emerald-700 font-medium">Recorded</span> : 'None'}
+                        </td>
+                        <td
+                          className="py-2.5 px-5 font-mono text-[11px] text-[#102C54]/70 max-w-xs truncate"
+                          title={a.missingQuestionNumbers.join(', ')}
+                        >
+                          {missingPreview}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Compiler Service Failures Log */}
       <div className="bg-white border border-[#102C54]/12 rounded-lg overflow-hidden">

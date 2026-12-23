@@ -1377,6 +1377,279 @@ async function startServer() {
     });
   }));
 
+  function mergePendingAnswersForAttempt(
+    studentId: string,
+    attemptId: string,
+    rawPending: unknown
+  ): {
+    status: number;
+    error?: string;
+    disqualified?: boolean;
+    violation?: ViolationRecord | null;
+    mergedCount?: number;
+    skippedStaleCount?: number;
+    skippedInvalidCount?: number;
+    savedAt?: string;
+    totalSavedForAttempt?: number;
+    expectedCount?: number;
+  } {
+    if (!Array.isArray(rawPending)) {
+      return { status: 400, error: 'pendingAnswers must be an array.' };
+    }
+    const items = rawPending.slice(0, 200);
+    const dbRead = readDb();
+    const attempt = dbRead.attempts.find((a) => a.id === attemptId && a.studentId === studentId);
+    if (!attempt) {
+      return { status: 404, error: 'Examination attempt not found.' };
+    }
+    if (attempt.status === 'disqualified') {
+      const violation = dbRead.violations.find((v) => v.attemptId === attempt.id) || null;
+      return {
+        status: 403,
+        error: attempt.disqualificationReason || DISQUALIFICATION_MESSAGE,
+        disqualified: true,
+        violation,
+      };
+    }
+    if (attempt.status !== 'in_progress') {
+      return {
+        status: 409,
+        error: 'This examination attempt is already finalized. Existing completed answers were preserved unchanged.',
+      };
+    }
+
+    const now = new Date().toISOString();
+    const outcome = mutateDb((db) => {
+      const targetAttempt = db.attempts.find((a) => a.id === attemptId && a.studentId === studentId);
+      if (!targetAttempt || targetAttempt.status !== 'in_progress') {
+        return { error: 'ATTEMPT_NOT_OPEN' as const };
+      }
+
+      const publishedById = new Map(db.questions.filter((q) => q.published).map((q) => [q.id, q]));
+      let mergedCount = 0;
+      let skippedStaleCount = 0;
+      let skippedInvalidCount = 0;
+
+      for (const entry of items) {
+        if (!entry || typeof entry !== 'object') {
+          skippedInvalidCount += 1;
+          continue;
+        }
+        const rec = entry as Record<string, unknown>;
+        const questionId = typeof rec.questionId === 'string' ? rec.questionId.trim() : '';
+        const question = publishedById.get(questionId);
+        if (!question) {
+          skippedInvalidCount += 1;
+          continue;
+        }
+
+        const rawAnswer = typeof rec.answerText === 'string' ? rec.answerText.slice(0, 30000) : '';
+        const markedForReview = Boolean(rec.markedForReview);
+        const rawVersion = rec.clientVersion;
+        const clientVersion =
+          typeof rawVersion === 'number' && Number.isFinite(rawVersion) && rawVersion >= 0
+            ? Math.floor(rawVersion)
+            : undefined;
+
+        let canonicalAnswer = rawAnswer;
+        if (
+          rawAnswer.trim() !== '' &&
+          (question.type === 'mcq' ||
+            (question.type === 'predict_output' && question.options && question.options.length > 0))
+        ) {
+          const displayChoice = rawAnswer.trim().toUpperCase();
+          if (!['A', 'B', 'C', 'D'].includes(displayChoice)) {
+            skippedInvalidCount += 1;
+            continue;
+          }
+          canonicalAnswer = mapDisplayOptionToCanonical(targetAttempt, question, displayChoice);
+        }
+
+        const existing = db.answers.find((a) => a.attemptId === attemptId && a.questionId === questionId);
+        if (
+          existing &&
+          clientVersion !== undefined &&
+          typeof existing.clientVersion === 'number' &&
+          clientVersion < existing.clientVersion
+        ) {
+          skippedStaleCount += 1;
+          continue;
+        }
+
+        if (existing) {
+          existing.answerText = canonicalAnswer;
+          existing.markedForReview = markedForReview;
+          existing.savedAt = now;
+          if (clientVersion !== undefined) existing.clientVersion = clientVersion;
+        } else {
+          db.answers.push({
+            attemptId,
+            questionId,
+            answerText: canonicalAnswer,
+            markedForReview,
+            savedAt: now,
+            ...(clientVersion !== undefined ? { clientVersion } : {}),
+          });
+        }
+        mergedCount += 1;
+      }
+
+      const publishedQuestions = Array.from(publishedById.values());
+      const ansMap = new Map<string, string>();
+      for (const ans of db.answers) {
+        if (ans.attemptId === attemptId) ansMap.set(ans.questionId, ans.answerText || '');
+      }
+      const totalSavedForAttempt = publishedQuestions.filter((q) => isAnswerValid(q, ansMap.get(q.id))).length;
+      const expectedCount = db.settings.approvedQuestionCount || publishedQuestions.length || 50;
+
+      if (mergedCount > 0) {
+        db.activityLogs.unshift({
+          id: crypto.randomUUID(),
+          attemptId,
+          studentId,
+          studentName: db.students.find((s) => s.id === studentId)?.fullName || 'Student',
+          registerNumber: db.students.find((s) => s.id === studentId)?.registerNumber || '-',
+          eventType: 'reconnect',
+          metadata: `Recovered ${mergedCount} pending browser answer(s) safely (${totalSavedForAttempt}/${expectedCount} valid).`,
+          createdAt: now,
+        });
+        if (db.activityLogs.length > 5000) db.activityLogs.length = 5000;
+      }
+
+      return { mergedCount, skippedStaleCount, skippedInvalidCount, savedAt: now, totalSavedForAttempt, expectedCount };
+    });
+
+    if ('error' in outcome) {
+      return {
+        status: 409,
+        error: 'This examination attempt is already finalized. Existing completed answers were preserved unchanged.',
+      };
+    }
+
+    logServerEvent('info', 'pending_answers_recovered', {
+      attemptId,
+      mergedCount: outcome.mergedCount,
+      skippedStaleCount: outcome.skippedStaleCount,
+      skippedInvalidCount: outcome.skippedInvalidCount,
+      totalSavedForAttempt: outcome.totalSavedForAttempt,
+    });
+
+    return { status: 200, ...outcome };
+  }
+
+  function buildAlreadySubmittedPayload(attemptId: string) {
+    const db = readDb();
+    const attempt = db.attempts.find((a) => a.id === attemptId);
+    if (!attempt) return null;
+    const result = db.results.find((r) => r.attemptId === attemptId) || null;
+    const certificates = db.certificates.filter((c) => c.attemptId === attemptId);
+    const certificate = certificates.find((c) => (c.certificateType || 'PARTICIPATION') === 'PARTICIPATION') || null;
+    return {
+      alreadySubmitted: true,
+      status: attempt.status as 'submitted' | 'auto_submitted' | 'incomplete_expired',
+      result,
+      certificate,
+      certificates,
+    };
+  }
+
+  // Safe browser-queue recovery endpoint for reauthenticated students (never overwrites finalized/disqualified attempts)
+  app.post('/api/student/recover-pending-answers', requireStudent, asyncHandler(async (req: AuthRequest, res) => {
+    const attemptId = String(req.body?.attemptId || '').trim();
+    if (!attemptId) {
+      res.status(400).json({ error: 'attemptId is required.' });
+      return;
+    }
+    const result = mergePendingAnswersForAttempt(req.auth!.sub, attemptId, req.body?.pendingAnswers);
+    if (result.status !== 200) {
+      res.status(result.status).json({
+        error: result.error,
+        ...(result.disqualified ? { disqualified: true, violation: result.violation } : {}),
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      mergedCount: result.mergedCount,
+      skippedStaleCount: result.skippedStaleCount,
+      skippedInvalidCount: result.skippedInvalidCount,
+      savedAt: result.savedAt,
+      totalSavedForAttempt: result.totalSavedForAttempt,
+      expectedCount: result.expectedCount,
+    });
+  }));
+
+  // Ownership-verified, idempotent recovery submission endpoint (merges pending answers before finalizing original attempt)
+  app.post('/api/student/attempts/:attemptId/recover-submit', requireStudent, asyncHandler(async (req: AuthRequest, res) => {
+    const attemptId = String(req.params.attemptId || '').trim();
+    const dbRead = readDb();
+    const attempt = dbRead.attempts.find((a) => a.id === attemptId && a.studentId === req.auth!.sub);
+    if (!attempt) {
+      res.status(404).json({ error: 'Examination attempt not found.' });
+      return;
+    }
+    if (attempt.status === 'disqualified') {
+      const violation = dbRead.violations.find((v) => v.attemptId === attempt.id) || null;
+      res.status(403).json({
+        error: attempt.disqualificationReason || DISQUALIFICATION_MESSAGE,
+        disqualified: true,
+        violation,
+      });
+      return;
+    }
+    if (attempt.status !== 'in_progress') {
+      const existing = buildAlreadySubmittedPayload(attempt.id);
+      res.json(existing || { alreadySubmitted: true, status: attempt.status, result: null, certificate: null, certificates: [] });
+      return;
+    }
+
+    if (Array.isArray(req.body?.pendingAnswers) && req.body.pendingAnswers.length > 0) {
+      const mergeRes = mergePendingAnswersForAttempt(req.auth!.sub, attempt.id, req.body.pendingAnswers);
+      if (mergeRes.status !== 200) {
+        res.status(mergeRes.status).json({
+          error: mergeRes.error,
+          ...(mergeRes.disqualified ? { disqualified: true, violation: mergeRes.violation } : {}),
+        });
+        return;
+      }
+    }
+
+    const isExpired = new Date(attempt.expiresAt).getTime() <= Date.now();
+    try {
+      const finalized = await finalizeAndEvaluateAttempt(
+        attempt.id,
+        isExpired ? 'auto_submitted' : 'submitted',
+        { allowIncompleteOnExpiry: isExpired }
+      );
+      logServerEvent('info', 'attempt_recovery_submitted', { attemptId: attempt.id, status: finalized.status });
+      res.json(finalized);
+    } catch (err) {
+      if (err instanceof DisqualifiedError) {
+        res.status(403).json({ error: err.message, disqualified: true });
+        return;
+      }
+      if (err instanceof IncompleteSubmissionError) {
+        res.status(400).json({
+          error: err.message,
+          unansweredCount: err.unansweredQuestions.length,
+          expectedCount: err.expectedCount,
+          unansweredQuestions: err.unansweredQuestions,
+        });
+        return;
+      }
+      if (err instanceof AlreadySubmittedError) {
+        const existing = buildAlreadySubmittedPayload(attempt.id);
+        if (existing?.result) {
+          res.json(existing);
+          return;
+        }
+        res.status(409).json({ error: 'Submission is currently being finalized. Please wait a moment and refresh.' });
+        return;
+      }
+      throw err;
+    }
+  }));
+
   app.post('/api/exam/submit', requireStudent, asyncHandler(async (req: AuthRequest, res) => {
     const attemptId = String(req.body?.attemptId || '');
     const auto = Boolean(req.body?.auto);
@@ -1395,7 +1668,13 @@ async function startServer() {
       });
       return;
     }
+    // Idempotent submission: retrying an already-submitted attempt returns the confirmed result without duplicating
     if (attempt.status !== 'in_progress') {
+      const existing = buildAlreadySubmittedPayload(attempt.id);
+      if (existing?.result) {
+        res.json(existing);
+        return;
+      }
       res.status(409).json({ error: 'This examination attempt has already been submitted.' });
       return;
     }
@@ -1423,7 +1702,12 @@ async function startServer() {
         return;
       }
       if (err instanceof AlreadySubmittedError) {
-        res.status(409).json({ error: err.message });
+        const existing = buildAlreadySubmittedPayload(attempt.id);
+        if (existing?.result) {
+          res.json(existing);
+          return;
+        }
+        res.status(409).json({ error: 'Submission is currently being finalized. Please wait a moment and check your dashboard.' });
         return;
       }
       res.status(500).json({ error: err instanceof Error ? err.message : 'Evaluation failed.' });
@@ -1490,6 +1774,60 @@ async function startServer() {
       recentActivityLogs: db.activityLogs.slice(0, 50),
       settings: db.settings,
       questionCount: db.questions.length,
+    });
+  });
+
+  // Read-only admin audit endpoint listing every attempt's persistence & recovery status
+  app.get('/api/admin/recovery-status', requireAdmin, (_req, res) => {
+    const db = readDb();
+    const publishedQuestions = db.questions
+      .filter((q) => q.published)
+      .sort((a, b) => a.questionNumber - b.questionNumber);
+    const expectedCount = db.settings.approvedQuestionCount || publishedQuestions.length || 50;
+    const nowMs = Date.now();
+
+    const attempts = db.attempts
+      .slice()
+      .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime())
+      .map((a) => {
+        const student = db.students.find((s) => s.id === a.studentId);
+        const ansMap = new Map<string, string>();
+        for (const ans of db.answers) {
+          if (ans.attemptId === a.id) ansMap.set(ans.questionId, ans.answerText || '');
+        }
+        const missingQuestionNumbers = publishedQuestions
+          .filter((q) => !isAnswerValid(q, ansMap.get(q.id)))
+          .map((q) => q.questionNumber);
+        const savedAnswersCount = publishedQuestions.length - missingQuestionNumbers.length;
+        const hasResult = db.results.some((r) => r.attemptId === a.id);
+        return {
+          attemptId: a.id,
+          studentId: a.studentId,
+          studentName: student?.fullName || 'Unknown',
+          registerNumber: student?.registerNumber || '-',
+          department: student?.department || '-',
+          status: a.status,
+          startedAt: a.startedAt,
+          expiresAt: a.expiresAt,
+          submittedAt: a.submittedAt,
+          isExpired: new Date(a.expiresAt).getTime() <= nowMs,
+          savedAnswersCount,
+          expectedCount,
+          missingQuestionNumbers,
+          hasResult,
+        };
+      });
+
+    res.json({
+      summary: {
+        totalAttempts: attempts.length,
+        submitted: attempts.filter((a) => a.status === 'submitted' || a.status === 'auto_submitted').length,
+        inProgress: attempts.filter((a) => a.status === 'in_progress').length,
+        incompleteExpired: attempts.filter((a) => a.status === 'incomplete_expired').length,
+        disqualified: attempts.filter((a) => a.status === 'disqualified').length,
+        needsRecovery: attempts.filter((a) => a.status === 'in_progress' || a.status === 'incomplete_expired').length,
+      },
+      attempts,
     });
   });
 
@@ -2415,11 +2753,17 @@ async function startServer() {
     });
   } else {
     createBackupSnapshot('startup');
+    const sessionSecretConfigured = Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16);
+    if (!sessionSecretConfigured) {
+      logServerEvent('warn', 'session_secret_missing', {
+        message: 'SESSION_SECRET is not set. Using an in-memory signing key; active sessions will require re-login after deployments or restarts.',
+      });
+    }
     logServerEvent('info', 'startup_db_ready', {
       counts: bootDbHealth.counts,
       backupCount: bootDbHealth.backupCount,
       restoredFromBackup: bootDbHealth.restoredFromBackup,
-      sessionSecretConfigured: Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16),
+      sessionSecretConfigured,
       adminEnvConfigured: hasEnvAdmin(),
     });
   }

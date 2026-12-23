@@ -45,6 +45,29 @@ export function StudentDashboardPage({ onStartExam, onLogout, onNavigate }: Stud
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [downloadError, setDownloadError] = useState<{ id: string; message: string } | null>(null);
   const [error, setError] = useState('');
+  const [recoveryNotice, setRecoveryNotice] = useState('');
+  const [recovering, setRecovering] = useState(false);
+  const [pendingLocalCount, setPendingLocalCount] = useState(0);
+
+  function readLocalPending(attemptId: string): Array<{
+    questionId: string;
+    answerText: string;
+    markedForReview: boolean;
+    clientVersion: number;
+  }> {
+    try {
+      const raw = window.localStorage.getItem(`codecraft_pending_${attemptId}`);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as Record<
+        string,
+        { questionId: string; answerText: string; markedForReview: boolean; clientVersion: number }
+      >;
+      if (!parsed || typeof parsed !== 'object') return [];
+      return Object.values(parsed).filter((item) => item && typeof item.questionId === 'string');
+    } catch {
+      return [];
+    }
+  }
 
   async function loadDashboard() {
     setLoading(true);
@@ -52,6 +75,11 @@ export function StudentDashboardPage({ onStartExam, onLogout, onNavigate }: Stud
     try {
       const res = await apiFetch<DashboardData>('/api/student/dashboard');
       setData(res);
+      if (res.latestAttempt?.id) {
+        setPendingLocalCount(readLocalPending(res.latestAttempt.id).length);
+      } else {
+        setPendingLocalCount(0);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load dashboard.');
     } finally {
@@ -63,11 +91,97 @@ export function StudentDashboardPage({ onStartExam, onLogout, onNavigate }: Stud
     loadDashboard();
   }, []);
 
+  async function syncLocalPending(attemptId: string): Promise<boolean> {
+    const items = readLocalPending(attemptId);
+    if (items.length === 0) return true;
+    const res = await apiFetch<{
+      ok: boolean;
+      mergedCount: number;
+      totalSavedForAttempt: number;
+      expectedCount: number;
+    }>('/api/student/recover-pending-answers', {
+      method: 'POST',
+      body: JSON.stringify({ attemptId, pendingAnswers: items }),
+    });
+    if (res.ok) {
+      try {
+        window.localStorage.removeItem(`codecraft_pending_${attemptId}`);
+      } catch {
+        // Ignore storage error
+      }
+      setPendingLocalCount(0);
+      setRecoveryNotice(
+        `Recovered ${res.mergedCount} unsynced answer(s) safely (${res.totalSavedForAttempt}/${res.expectedCount} saved on server).`
+      );
+      return true;
+    }
+    return false;
+  }
+
+  async function handleSyncPendingOnly() {
+    if (!data?.latestAttempt) return;
+    setRecovering(true);
+    setError('');
+    setRecoveryNotice('');
+    try {
+      await syncLocalPending(data.latestAttempt.id);
+      await loadDashboard();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not sync pending answers. Local copies were kept intact.');
+    } finally {
+      setRecovering(false);
+    }
+  }
+
+  async function handleRecoverAndSubmit() {
+    if (!data?.latestAttempt) return;
+    setRecovering(true);
+    setError('');
+    setRecoveryNotice('');
+    try {
+      const attemptId = data.latestAttempt.id;
+      const items = readLocalPending(attemptId);
+      const res = await apiFetch<{
+        alreadySubmitted?: boolean;
+        status: string;
+      }>(`/api/student/attempts/${encodeURIComponent(attemptId)}/recover-submit`, {
+        method: 'POST',
+        body: JSON.stringify({ pendingAnswers: items }),
+      });
+      try {
+        window.localStorage.removeItem(`codecraft_pending_${attemptId}`);
+      } catch {
+        // Ignore storage error
+      }
+      setPendingLocalCount(0);
+      setRecoveryNotice(
+        res.alreadySubmitted
+          ? 'Your original examination attempt was already safely submitted.'
+          : 'Your recovered answers were submitted and confirmed successfully.'
+      );
+      await loadDashboard();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not finalize recovered attempt. Your local answers remain untouched.'
+      );
+      await loadDashboard();
+    } finally {
+      setRecovering(false);
+    }
+  }
+
   async function handleStart() {
     if (!data) return;
     setStarting(true);
     setError('');
     try {
+      // Flush any unsynced browser-saved answers BEFORE resuming or triggering expiry finalization
+      if (data.latestAttempt?.status === 'in_progress' && readLocalPending(data.latestAttempt.id).length > 0) {
+        await syncLocalPending(data.latestAttempt.id).catch(() => undefined);
+      }
+
       const res = await apiFetch<{
         attempt: ExaminationAttempt;
         serverNow: string;
@@ -190,6 +304,44 @@ export function StudentDashboardPage({ onStartExam, onLogout, onNavigate }: Stud
           <div className="p-4 rounded-lg bg-[#741B35]/8 border border-[#741B35]/25 text-sm text-[#741B35]">
             {error}
           </div>
+        )}
+
+        {recoveryNotice && (
+          <div className="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-900">
+            {recoveryNotice}
+          </div>
+        )}
+
+        {pendingLocalCount > 0 && latestAttempt?.status === 'in_progress' && (
+          <section className="p-5 rounded-xl bg-amber-50 border-2 border-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1 text-xs text-amber-950">
+              <div className="text-sm font-bold text-[#741B35]">
+                Unsynced Examination Answers Found on This Device ({pendingLocalCount})
+              </div>
+              <p className="leading-relaxed">
+                Your browser kept {pendingLocalCount} pending answer(s) from your original attempt. Sync them to the
+                server before resuming or submitting — nothing will be overwritten.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleSyncPendingOnly}
+                disabled={recovering}
+                className="px-3.5 py-2 rounded-md border border-[#102C54]/25 bg-white text-[#102C54] text-xs font-semibold hover:bg-[#FFFDF5] disabled:opacity-60 cursor-pointer"
+              >
+                {recovering ? 'Syncing...' : 'Sync Answers Only'}
+              </button>
+              <button
+                type="button"
+                onClick={handleRecoverAndSubmit}
+                disabled={recovering}
+                className="px-3.5 py-2 rounded-md bg-[#741B35] hover:bg-[#561226] text-[#FFFDF5] text-xs font-semibold disabled:opacity-60 cursor-pointer"
+              >
+                {recovering ? 'Submitting...' : 'Sync & Submit Attempt'}
+              </button>
+            </div>
+          </section>
         )}
 
         {/* Student Profile Summary Band */}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
 import {
   AlertTriangle,
@@ -16,7 +16,6 @@ import {
   Terminal,
   XCircle,
 } from 'lucide-react';
-import { apiFetch } from '../services/api.ts';
 import {
   CertificateRecord,
   CodeRunResponse,
@@ -29,7 +28,7 @@ import {
   ViolationRecord,
   ViolationType,
 } from '../types.ts';
-import { getSessionToken } from '../services/api.ts';
+import { apiFetch, getSessionToken, setSessionToken } from '../services/api.ts';
 
 interface ExamPageProps {
   student: StudentRecord;
@@ -260,6 +259,14 @@ export function ExamPage({
   });
 
   const disqualifiedRef = useRef<boolean>(Boolean(disqualified));
+  const [reauthRequired, setReauthRequired] = useState<boolean>(false);
+  const [reauthPassword, setReauthPassword] = useState<string>('');
+  const [reauthBusy, setReauthBusy] = useState<boolean>(false);
+  const [reauthError, setReauthError] = useState<string>('');
+  const reauthRef = useRef<boolean>(false);
+  useEffect(() => {
+    reauthRef.current = reauthRequired;
+  }, [reauthRequired]);
   const enteredFullscreenRef = useRef<boolean>(
     typeof document !== 'undefined' && Boolean(document.fullscreenElement)
   );
@@ -310,7 +317,7 @@ export function ExamPage({
 
   const triggerDisqualification = useCallback(
     (violationType: ViolationType, metadata: string, useKeepalive = false) => {
-      if (disqualifiedRef.current || autoSubmittedRef.current) return;
+      if (disqualifiedRef.current || autoSubmittedRef.current || reauthRef.current) return;
       disqualifiedRef.current = true;
 
       // Cancel all pending auto-save timers immediately
@@ -478,8 +485,14 @@ export function ExamPage({
           return false;
         }
 
-        // Queue locally so edits are never lost during transient outages
+        // Queue locally so edits are never lost during transient outages or session expiration
         setPendingQueueItem({ questionId, answerText, markedForReview, clientVersion: version }, questionId);
+        if (e.status === 401) {
+          setReauthRequired(true);
+          setReauthError('Your session expired after a server update. Sign in below to sync and submit your saved answers safely.');
+          setQuestionSaveStates((prev) => ({ ...prev, [questionId]: 'offline' }));
+          return false;
+        }
         const offlineNow = typeof navigator !== 'undefined' && !navigator.onLine;
         setQuestionSaveStates((prev) => ({
           ...prev,
@@ -535,7 +548,7 @@ export function ExamPage({
 
     // Periodic retry if pending entries exist
     const interval = window.setInterval(() => {
-      if (navigator.onLine && Object.keys(pendingRef.current).length > 0) {
+      if (navigator.onLine && !reauthRef.current && Object.keys(pendingRef.current).length > 0) {
         flushPendingQueue().catch(() => undefined);
       }
     }, 8000);
@@ -546,6 +559,37 @@ export function ExamPage({
       window.clearInterval(interval);
     };
   }, [flushPendingQueue]);
+
+  async function handleInlineReauth(e: FormEvent) {
+    e.preventDefault();
+    if (reauthBusy) return;
+    setReauthBusy(true);
+    setReauthError('');
+    try {
+      const session = await apiFetch<{
+        role: 'student' | 'admin';
+        token: string;
+        user: { id: string; registerNumber?: string };
+      }>('/api/auth/student/login', {
+        method: 'POST',
+        body: JSON.stringify({ registerNumber: student.registerNumber, password: reauthPassword }),
+      });
+      if (session.role !== 'student' || session.user.id !== student.id) {
+        setReauthError('Please sign in with the same student account that started this attempt.');
+        return;
+      }
+      setSessionToken(session.token);
+      setReauthPassword('');
+      setReauthRequired(false);
+      reauthRef.current = false;
+      await flushPendingQueue();
+      setActivityNotice('Session restored. Pending answers are syncing — you may safely continue or submit your examination.');
+    } catch (err) {
+      setReauthError(err instanceof Error ? err.message : 'Unable to verify credentials. Please try again.');
+    } finally {
+      setReauthBusy(false);
+    }
+  }
 
   // Warn user if closing/refreshing with unsynced answers
   useEffect(() => {
@@ -615,6 +659,7 @@ export function ExamPage({
         setShowSubmitModal(false);
 
         const e = err as Error & {
+          status?: number;
           payload?: {
             disqualified?: boolean;
             violation?: ViolationRecord | null;
@@ -622,6 +667,12 @@ export function ExamPage({
             unansweredCount?: number;
           };
         };
+
+        if (e.status === 401) {
+          setReauthRequired(true);
+          setReauthError('Your session expired before submission finished. Re-enter your password below to preserve your answers and submit.');
+          return;
+        }
 
         if (e.payload?.disqualified) {
           disqualifiedRef.current = true;
@@ -957,7 +1008,12 @@ export function ExamPage({
       });
       setCodeOutput((prev) => ({ ...prev, [currentQuestion.id]: res }));
     } catch (err) {
-      const e = err as Error & { payload?: { disqualified?: boolean; violation?: ViolationRecord | null } };
+      const e = err as Error & { status?: number; payload?: { disqualified?: boolean; violation?: ViolationRecord | null } };
+      if (e.status === 401) {
+        setReauthRequired(true);
+        setReauthError('Your session expired. Sign in below to continue running code without losing your editor content.');
+        return;
+      }
       if (e.payload?.disqualified) {
         disqualifiedRef.current = true;
         setDisqualified({
@@ -1047,6 +1103,7 @@ export function ExamPage({
       }));
     } catch (err) {
       const e = err as Error & {
+        status?: number;
         payload?: {
           disqualified?: boolean;
           violation?: ViolationRecord | null;
@@ -1056,6 +1113,21 @@ export function ExamPage({
           certificate?: CertificateRecord | null;
         };
       };
+      if (e.status === 401) {
+        setPendingQueueItem(
+          {
+            questionId: qId,
+            answerText: sourceCode,
+            markedForReview: Boolean(answersRef.current[qId]?.markedForReview),
+            clientVersion: version,
+          },
+          qId
+        );
+        setQuestionSaveStates((prev) => ({ ...prev, [qId]: 'offline' }));
+        setReauthRequired(true);
+        setReauthError('Your session expired. Your code is preserved on this device — sign in below to save and evaluate it.');
+        return;
+      }
       if (e.payload?.disqualified) {
         disqualifiedRef.current = true;
         setDisqualified({
@@ -2008,6 +2080,55 @@ export function ExamPage({
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {/* Inline Session Recovery Modal — keeps student answers and attempt intact across deployments */}
+      {reauthRequired && (
+        <div className="fixed inset-0 z-[60] bg-[#0B1F3D]/80 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleInlineReauth}
+            className="bg-white rounded-xl max-w-md w-full p-6 border-2 border-[#D5A642] shadow-2xl space-y-4"
+          >
+            <div className="space-y-1">
+              <h3 className="font-serif text-xl font-bold text-[#102C54]">Sign In to Protect &amp; Submit Your Answers</h3>
+              <p className="text-xs text-[#102C54]/75 leading-relaxed">
+                {reauthError || 'Your session expired. Your editor content and answers are safely kept on this device.'}
+              </p>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#102C54] mb-1">Register Number</label>
+              <input
+                type="text"
+                readOnly
+                value={student.registerNumber}
+                className="w-full px-3 py-2 text-sm font-mono bg-[#F5F1E3]/60 border border-[#102C54]/20 rounded-md text-[#102C54]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#102C54] mb-1">Password</label>
+              <input
+                type="password"
+                required
+                autoFocus
+                value={reauthPassword}
+                onChange={(ev) => setReauthPassword(ev.target.value)}
+                placeholder="Re-enter your password"
+                className="w-full px-3 py-2 text-sm border border-[#102C54]/25 rounded-md focus:border-[#102C54] focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3 pt-1">
+              <span className="text-[11px] text-[#102C54]/60">
+                {pendingCount > 0 ? `${pendingCount} pending item(s) queued safely` : 'All current edits retained'}
+              </span>
+              <button
+                type="submit"
+                disabled={reauthBusy}
+                className="px-4 py-2 bg-[#102C54] hover:bg-[#1B3F72] disabled:opacity-60 text-[#FFFDF5] text-xs font-semibold rounded-md cursor-pointer"
+              >
+                {reauthBusy ? 'Restoring...' : 'Restore Session & Sync'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

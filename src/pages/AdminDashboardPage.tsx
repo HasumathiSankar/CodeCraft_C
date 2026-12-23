@@ -76,6 +76,33 @@ interface OverviewPayload {
   questionCount: number;
 }
 
+export interface RecoveryStatusPayload {
+  summary: {
+    totalAttempts: number;
+    submitted: number;
+    inProgress: number;
+    incompleteExpired: number;
+    disqualified: number;
+    needsRecovery: number;
+  };
+  attempts: Array<{
+    attemptId: string;
+    studentId: string;
+    studentName: string;
+    registerNumber: string;
+    department: string;
+    status: string;
+    startedAt: string;
+    expiresAt: string;
+    submittedAt: string | null;
+    isExpired: boolean;
+    savedAnswersCount: number;
+    expectedCount: number;
+    missingQuestionNumbers: number[];
+    hasResult: boolean;
+  }>;
+}
+
 export function AdminDashboardPage({
   adminName,
   config,
@@ -95,11 +122,12 @@ export function AdminDashboardPage({
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [eligibilityRows, setEligibilityRows] = useState<CertificateEligibilityRow[]>([]);
   const [violations, setViolations] = useState<ViolationRecord[]>([]);
+  const [recoveryStatus, setRecoveryStatus] = useState<RecoveryStatusPayload | null>(null);
 
   const loadAll = useCallback(async () => {
     setError('');
     try {
-      const [ov, st, qs, rs, ct, vl] = await Promise.all([
+      const [ov, st, qs, rs, ct, vl, rec] = await Promise.all([
         apiFetch<OverviewPayload>('/api/admin/overview'),
         apiFetch<{ students: StudentRecord[] }>('/api/admin/students'),
         apiFetch<{ questions: AdminQuestion[] }>('/api/admin/questions'),
@@ -108,6 +136,7 @@ export function AdminDashboardPage({
           '/api/admin/certificates'
         ),
         apiFetch<{ violations: ViolationRecord[] }>('/api/admin/violations'),
+        apiFetch<RecoveryStatusPayload>('/api/admin/recovery-status'),
       ]);
       setOverview(ov);
       setStudents(st.students);
@@ -117,6 +146,7 @@ export function AdminDashboardPage({
       setCertificates(ct.certificates);
       setEligibilityRows(ct.eligibilityRows || []);
       setViolations(vl.violations || []);
+      setRecoveryStatus(rec);
       onConfigChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load administrator data.');
@@ -249,6 +279,7 @@ export function AdminDashboardPage({
               monitoringStats={overview.monitoringStats}
               compilerLogs={overview.recentCompilerLogs}
               totalQuestions={overview.settings.approvedQuestionCount || 50}
+              recoveryStatus={recoveryStatus}
             />
           ) : tab === 'anticheating' ? (
             <AdminAntiCheatingTab violations={violations} onRefresh={loadAll} />
